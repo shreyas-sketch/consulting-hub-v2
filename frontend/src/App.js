@@ -1,8 +1,9 @@
 // Route map — see README.md. Public: / (What's inside) /login /plans /terms /privacy.
 // Member app (/app/*) inside AppShell, login required. Admin (/admin/*) role admin only. Dark only.
+// New free accounts see /app/questionnaire (full screen, outside AppShell) first: see QuestionnaireGate.
 import { lazy, Suspense } from "react";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
-import { AuthProvider } from "@/context/AuthContext";
+import { AuthProvider, useAuth } from "@/context/AuthContext";
 import AppShell, { RequireAuth } from "@/app/components/AppShell";
 import ErrorBoundary from "@/app/components/ErrorBoundary";
 import GateSheet from "@/app/components/GateSheet";
@@ -11,8 +12,10 @@ import Inside from "@/app/pages/Inside";
 import Login from "@/app/pages/Login";
 import PublicPlans from "@/app/pages/PublicPlans";
 import { Privacy, Terms } from "@/app/pages/Legal";
+import { useQuestionnaire } from "@/services/questionnaire";
 
 const Home = lazy(() => import("@/app/pages/Home"));
+const Questionnaire = lazy(() => import("@/app/pages/Questionnaire"));
 const Readiness = lazy(() => import("@/app/pages/Readiness"));
 const Start = lazy(() => import("@/app/pages/Start"));
 const Cases = lazy(() => import("@/app/pages/Cases"));
@@ -44,6 +47,19 @@ const AdminLogin = lazy(() => import("@/app/admin/AdminLogin"));
 
 const fallback = <div className="min-h-[40vh] grid place-items-center"><Spinner /></div>;
 
+// Event questionnaire: a free account goes straight to it after sign-up and can't use the app until it's sent.
+// The server decides (`due`: free plan, not sent yet, Admin › Switches › Event questionnaire on). Paid members and the
+// team never wait on this check. If the check itself fails, the app opens rather than locking the member out.
+function QuestionnaireGate({ children }) {
+  const { user, plan } = useAuth();
+  const check = !!user && user.role !== "admin" && plan?.plan === "free";
+  const q = useQuestionnaire({ enabled: check });
+  if (!check) return children;
+  if (q.isLoading) return <div className="min-h-screen grid place-items-center"><Spinner /></div>;
+  if (q.data?.due) return <Navigate to="/app/questionnaire" replace />;
+  return children;
+}
+
 export default function App() {
   return (
     <BrowserRouter>
@@ -59,7 +75,8 @@ export default function App() {
               <Route path="/privacy" element={<Privacy />} />
               <Route path="/d/:id" element={<DiagnosticPublic />} />
 
-              <Route path="/app" element={<RequireAuth><AppShell /></RequireAuth>}>
+              <Route path="/app/questionnaire" element={<RequireAuth><Questionnaire /></RequireAuth>} />
+              <Route path="/app" element={<RequireAuth><QuestionnaireGate><AppShell /></QuestionnaireGate></RequireAuth>}>
                 <Route index element={<Home />} />
                 <Route path="readiness" element={<Readiness />} />
                 <Route path="start" element={<Start />} />

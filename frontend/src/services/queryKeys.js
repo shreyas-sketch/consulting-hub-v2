@@ -15,4 +15,8 @@ export const qk = {
     all: ["frameworks"],
     detail: (key) => ["framework", key],
   },
+  questionnaire: {
+    mine: ["questionnaire"],
+    admin: (userId) => ["admin", "questionnaire", userId],
+  },
 };

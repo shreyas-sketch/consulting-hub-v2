@@ -22,7 +22,7 @@ PLATFORM = ("auth", "accounts.routes", "misc_routes", "notify.service", "billing
             "admin.routes", "media", "growth.events")
 
 # Free account (webinar) tools
-WEBINAR = ("features.readiness", "features.start", "features.cases", "features.brief", "features.linkedin",
+WEBINAR = ("features.questionnaire", "features.readiness", "features.start", "features.cases", "features.brief", "features.linkedin",
            "features.linkedin_review", "features.frameworks",
            "features.file")
 
