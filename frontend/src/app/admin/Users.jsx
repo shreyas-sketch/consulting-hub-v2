@@ -6,6 +6,7 @@ import { Download } from "lucide-react";
 import { API_BASE, api, apiError } from "@/lib/api";
 import { PLAN_LABEL, usageName } from "@/lib/features";
 import { hdate } from "@/lib/format";
+import { useAdminQuestionnaire } from "@/services/questionnaire";
 import { Button, Card, Chip, Field, Input, Label, Select, Sheet, Skeleton } from "../components/ui";
 import { AdminLoadable, dt, Table, useAdmin } from "./shared";
 
@@ -25,6 +26,37 @@ function Usage({ usage }) {
         </li>
       ))}
     </ul>
+  );
+}
+
+const Q_STATUS = { not_started: "Not started", in_progress: "In progress", submitted: "Submitted" };
+
+// Event questionnaire answers, read-only (nobody can change them once sent). Question 10 is set apart: it is the
+// coach's opening point on the call.
+function QuestionnaireAnswers({ id }) {
+  const q = useAdminQuestionnaire(id);
+  if (q.isLoading) return <Skeleton lines={2} />;
+  if (q.isError) return <p className="text-sm text-bz-miss">{apiError(q.error)}</p>;
+  const d = q.data || {};
+  return (
+    <div data-testid="admin-questionnaire">
+      <Label>Event questionnaire</Label>
+      <p className="text-[14px] flex items-center gap-2 flex-wrap">
+        <Chip tone={d.status === "submitted" ? "gold" : "muted"}>{Q_STATUS[d.status] || d.status}</Chip>
+        {d.submitted_at && <span className="text-bz-muted">sent {dt(d.submitted_at)}</span>}
+      </p>
+      {d.blocker && <p className="text-[14px] mt-2"><span className="text-bz-muted">What has stopped them:</span> <b>{d.blocker}</b></p>}
+      {d.status !== "not_started" && (
+        <ul className="divide-y divide-bz-line text-[14px] mt-2">
+          {(d.questions || []).map((x) => (
+            <li key={x.key} className="py-1.5 grid gap-0.5 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] sm:gap-3">
+              <span className="text-bz-muted">{x.n}. {x.title}</span>
+              <span className="font-semibold break-words">{Array.isArray(x.answer) ? x.answer.join(" · ") : x.answer || "—"}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
   );
 }
 
@@ -68,6 +100,7 @@ function Detail({ id, onClose }) {
             {d.l2 && <div><span className="text-bz-muted">L2</span> {hdate(d.l2.started_at)} → <b>{hdate(d.l2.ends_at)}</b>{d.l2.restart_l1 ? " · L1 to restart in the app after L2" : ""}</div>}
             {u.downsell_offered_at && <div><span className="text-bz-muted">₹1,999 offer shown</span> {dt(u.downsell_offered_at)}</div>}
           </div>
+          {u.role !== "admin" && <QuestionnaireAnswers id={id} />}
           <Card inset className="space-y-4">
             <div>
               <Label>Grant a plan</Label>
