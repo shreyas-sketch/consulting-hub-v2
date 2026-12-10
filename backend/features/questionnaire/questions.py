@@ -1,4 +1,6 @@
-"""The 10 questions of the event questionnaire, word for word from the One-Day Consulting Event brief (9 Dec 2026).
+"""The 11 questions of the event questionnaire, word for word from the One-Day Consulting Event brief (9 Dec 2026), plus
+question 3, the annual salary (added 10 Dec 2026; shown in the Direction Report's starting point by code, never sent to the AI). Questionnaires sent
+before it was added show it as not answered.
 
 Answers are stored by option `value`, never by label, so the wording can change later without touching saved answers.
 Kinds:
@@ -25,6 +27,17 @@ QUESTIONS: list[dict] = [
         ("10_15", "10 to 15"),
         ("15_25", "15 to 25"),
         ("25_plus", "25+"),
+    ]},
+    {"key": "salary", "kind": "one", "title": "Your current annual salary",
+     "hint": "Before tax. It goes in your Consulting Direction Report. Only you, your coach and the event team see it.", "options": [
+        ("under_10l", "Under ₹10 lakh"),
+        ("10l_20l", "₹10 lakh to ₹20 lakh"),
+        ("20l_35l", "₹20 lakh to ₹35 lakh"),
+        ("35l_50l", "₹35 lakh to ₹50 lakh"),
+        ("50l_1cr", "₹50 lakh to ₹1 crore"),
+        ("1cr_plus", "₹1 crore+"),
+        ("no_salary", "Not drawing a salary right now"),
+        ("rather_not", "I'd rather not say"),
     ]},
     {"key": "industry_role", "kind": "line", "title": "Your industry and your role", "placeholder": "Pharma, Sales Head"},
     {"key": "known_for", "kind": "line", "title": "What are you best known for at work?",

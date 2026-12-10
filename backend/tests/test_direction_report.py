@@ -14,7 +14,7 @@ import llm
 from features.coaching import direction as dr
 from features.coaching import direction_pdf, direction_prompts
 
-RAJESH = {"situation": "job", "experience": "15_25", "industry_role": "Pharma, Regional Sales Head",
+RAJESH = {"situation": "job", "experience": "15_25", "salary": "20l_35l", "industry_role": "Pharma, Regional Sales Head",
           "known_for": "Turning around loss-making territories", "paid_before": "never", "why": "alongside_job",
           "income_goal": "1l_2l", "first_client": "6_months", "have": ["first_clients", "linkedin"], "blocker": "get_clients"}
 SAMPLE = json.loads(direction_prompts.SYSTEM.split("Output:\n", 1)[1])     # the sample report's written lines
@@ -44,6 +44,7 @@ def test_money_words_and_how_many_clients_reach_the_goal():
 def test_rajesh_reads_as_the_sample():
     d = _doc(RAJESH, {k: SAMPLE[k] for k in dr.FIELDS})
     assert dict(d["starting"]) == {"Role and industry": "Regional Sales Head, Pharma", "Experience": "15 to 25 years",
+                                   "Current salary": "₹20 lakh to ₹35 lakh a year",
                                    "Best known for": "Turning around loss-making territories",
                                    "What you are aiming for": "₹1 lakh to ₹2 lakh a month from consulting, alongside your job"}
     assert d["client_line"] == "Owner-led pharma and healthcare companies with ₹5 crore to ₹200 crore in revenue."
@@ -267,3 +268,22 @@ def test_gibberish_never_reaches_a_shared_report_even_if_the_ai_tidies_it(monkey
     t = _text(direction_pdf.render(d)[0])
     assert "Hsbd" not in t and "hsbd" not in t and "sdsds" not in t.lower()
     assert dict(d["starting"])["Role and industry"] == "To fill in with your coach"
+
+
+@pytest.mark.parametrize("value,row", [
+    ("50l_1cr", "₹50 lakh to ₹1 crore a year"),
+    ("no_salary", "Not drawing a salary right now"),
+    ("rather_not", None),
+    (None, None),                        # sent before the question existed
+])
+def test_salary_is_in_the_starting_point_but_never_sent_to_the_ai(value, row):
+    a = dict(RAJESH, salary=value) if value else {k: v for k, v in RAJESH.items() if k != "salary"}
+    p = direction_prompts.prompt(direction_prompts.payload(a, dr.facts(a), "Rajesh"))
+    assert "salary" not in p and "50 lakh" not in p
+    d = _doc(a, SAMPLE)
+    assert dict(d["starting"]).get("Current salary") == row
+    assert [k for k, _ in d["starting"]][:2] == ["Role and industry", "Experience"]
+    pdf, pages = direction_pdf.render(d)
+    assert pages == 4
+    if row:
+        assert "Current salary" in _text(pdf)

@@ -2,7 +2,7 @@
 from conftest import login, qa_login, run
 
 FULL = {
-    "situation": "job", "experience": "15_25", "industry_role": "Pharma, Sales Head",
+    "situation": "job", "experience": "15_25", "salary": "20l_35l", "industry_role": "Pharma, Sales Head",
     "known_for": "Turning around loss-making branches", "paid_before": "never", "why": "replace_job",
     "income_goal": "1l_2l", "first_client": "3_months", "have": ["proposal", "niche"], "blocker": "get_clients",
 }
@@ -16,11 +16,14 @@ def test_new_account_is_sent_to_the_questionnaire(client):
     login(client)
     d = client.get("/api/questionnaire").json()
     assert d["due"] is True and d["status"] == "not_started" and d["answers"] == {}
-    assert len(d["questions"]) == 10
+    assert len(d["questions"]) == 11
     assert [q["kind"] for q in d["questions"]].count("line") == 2
-    assert [q["n"] for q in d["questions"]] == list(range(1, 11))
+    assert [q["n"] for q in d["questions"]] == list(range(1, 12))
     have = next(q for q in d["questions"] if q["key"] == "have")
     assert have["kind"] == "many" and have["none"] == "none" and len(have["options"]) == 10
+    salary = next(q for q in d["questions"] if q["key"] == "salary")
+    assert salary["n"] == 3 and salary["title"] == "Your current annual salary" and salary["kind"] == "one"
+    assert [o["value"] for o in salary["options"]][-2:] == ["no_salary", "rather_not"]
     assert d["done_message"] == "Done. Your coach will share your blueprint with you before the event."
 
 
@@ -55,13 +58,13 @@ def test_ticks_are_kept_in_the_forms_order_without_repeats(client):
     assert r.json()["answers"]["have"] == ["niche", "website_deck"]
 
 
-def test_all_ten_are_needed_to_submit(client):
+def test_every_question_is_needed_to_submit(client):
     login(client)
     partial = {k: v for k, v in FULL.items() if k not in ("known_for", "blocker")}
     r = client.post("/api/questionnaire/submit", json={"answers": partial})
     assert r.status_code == 422
     assert _detail(r)["code"] == "known_for" and _detail(r)["missing"] == ["known_for", "blocker"]
-    assert "question 4" in _detail(r)["msg"]
+    assert "question 5" in _detail(r)["msg"]
     assert client.get("/api/questionnaire").json()["status"] == "not_started"
 
 
@@ -121,3 +124,17 @@ def test_admin_sees_the_answers_in_words_and_members_cannot(client):
     assert by["have"]["answer"] == ["A clear niche: who I help and with what", "A proposal I can send to a client"]
     assert by["industry_role"]["answer"] == "Pharma, Sales Head"
     assert client.get("/api/admin/questionnaire/nobody").json()["status"] == "not_started"
+
+
+def test_salary_is_needed_and_checked_and_old_answers_still_read(client, mdb):
+    login(client)
+    r = client.put("/api/questionnaire", json={"answers": {"salary": "a lot"}})
+    assert r.status_code == 422
+    r = client.post("/api/questionnaire/submit", json={"answers": {k: v for k, v in FULL.items() if k != "salary"}})
+    assert r.status_code == 422 and _detail(r)["code"] == "salary" and "question 3" in _detail(r)["msg"]
+    assert client.post("/api/questionnaire/submit", json={"answers": FULL}).status_code == 200
+    # Someone who sent the questionnaire before question 3 existed: it reads as not answered.
+    from features.questionnaire.schemas import readable
+    old = {k: v for k, v in FULL.items() if k != "salary"}
+    row = next(x for x in readable(old) if x["key"] == "salary")
+    assert row["n"] == 3 and row["answer"] is None

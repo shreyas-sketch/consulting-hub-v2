@@ -9,7 +9,7 @@ from pypdf import PdfReader
 import llm
 
 FULL = {
-    "situation": "job", "experience": "15_25", "industry_role": "Pharma, Sales Head",
+    "situation": "job", "experience": "15_25", "salary": "20l_35l", "industry_role": "Pharma, Sales Head",
     "known_for": "Turning around loss-making branches", "paid_before": "never", "why": "replace_job",
     "income_goal": "1l_2l", "first_client": "3_months", "have": ["proposal", "niche"], "blocker": "get_clients",
 }

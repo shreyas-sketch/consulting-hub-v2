@@ -1,4 +1,4 @@
-// /app/questionnaire — the event questionnaire, straight after sign-up: 10 questions, one per screen, under three
+// /app/questionnaire — the event questionnaire, straight after sign-up: 11 questions, one per screen, under three
 // minutes. Every answer is saved as it is given, so a refresh or a dropped connection loses nothing. Submitted once,
 // then read-only. Free accounts are sent here until they submit (QuestionnaireGate in App.js).
 import { useEffect, useRef, useState } from "react";
@@ -177,7 +177,7 @@ export default function Questionnaire() {
     <Frame>
       <div>
         <p className="text-[13px] font-semibold text-bz-gold">Before the event</p>
-        <p className="text-[15px] text-bz-muted mt-1">10 short questions, about three minutes. Your coach uses your answers to prepare your blueprint.</p>
+        <p className="text-[15px] text-bz-muted mt-1">11 short questions, about three minutes. Your coach uses your answers to prepare your blueprint.</p>
       </div>
       <Card className="space-y-5" data-testid={`question-${cur.key}`}>
         <div>

@@ -1,5 +1,5 @@
 """The Consulting Direction Report: a 4-page PDF a coach downloads and shares with an attendee before the event,
-made from their 10 questionnaire answers (visual reference: Sample_Consulting_Direction_Report_Rajesh_Menon.pdf).
+made from their questionnaire answers (visual reference: Sample_Consulting_Direction_Report_Rajesh_Menon.pdf).
 
 It shows three things: the area their experience points to, who they could work with, and what that work is worth.
 Their exact niche is left for the event.
@@ -207,7 +207,17 @@ def facts(answers: dict) -> dict:
         "goal_text": goal_words,
         "aiming_for": f"{goal_words} a month from consulting{WHY_SUFFIX.get(answers.get('why'), '')}" if goal_words else "",
         "first_client_text": label_for(BY_KEY["first_client"], answers.get("first_client")) or "",
+        "salary_text": salary_text(answers.get("salary")),
     }
+
+
+def salary_text(value) -> str:
+    """The starting-point row for question 3. Empty (no row) for "I'd rather not say" and for questionnaires sent
+    before the question existed. Code only: the salary is never sent to the AI."""
+    if value in (None, "", "rather_not"):
+        return ""
+    words = label_for(BY_KEY["salary"], value) or ""
+    return words if value == "no_salary" or not words else f"{words} a year"
 
 
 def input_digits(answers: dict) -> set[str]:
@@ -479,8 +489,10 @@ def document(doc: dict, *, answers: dict, user: dict, coach_name: Optional[str],
         "full_name": full, "first_name": first_name(full), "coach_name": coach_name or "",
         "prepared_on": _date(doc["at"]), "event_date": cfg["event_date"], "event_when": when + ".",
         "facts": f, "w": w, "text": {**TEXT, "brand": BRAND_PERSON, "event_name": EVENT_NAME, "brand_app": brand},
-        "starting": [("Role and industry", w["role_line"] or UNCLEAR_ROW), ("Experience", f["experience_text"]),
-                     ("Best known for", w["known_for_clean"] or UNCLEAR_ROW), ("What you are aiming for", f["aiming_for"])],
+        "starting": [row for row in [
+            ("Role and industry", w["role_line"] or UNCLEAR_ROW), ("Experience", f["experience_text"]),
+            ("Current salary", f["salary_text"]), ("Best known for", w["known_for_clean"] or UNCLEAR_ROW),
+            ("What you are aiming for", f["aiming_for"])] if row[1]],
         "client_line": f"{w['client_kind']} with {cfg['client_size']}." if cfg.get("client_size") else f"{w['client_kind']}.",
         "fee_sub": TEXT["s4"][1].format(area_kind=w["area_kind"]),
         "fee_main": money_range(retainer),
