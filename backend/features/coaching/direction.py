@@ -124,6 +124,24 @@ FLAG_WORDS = {"industry_role_unclear": "Their industry and role answer is unclea
               "known_for_unclear": "Their \"best known for\" answer is unclear: ask them on the call."}
 
 
+PLACEHOLDERS = {"na", "n/a", "nil", "none", "nothing", "test", "testing", "xyz", "abc", "asdf", "qwerty", "-", ".", "..", "...", "ok", "yes", "no"}
+UNCLEAR_ROW = "To fill in with your coach"
+
+
+def unclear_flags(answers: dict) -> list[str]:
+    """Answers code can tell are not real (a placeholder, or letters with no vowel such as "hsbd"), flagged whatever
+    the AI says, so a shared report never prints them. Text in other scripts is left to the AI."""
+    out = []
+    for key, flag in (("industry_role", "industry_role_unclear"), ("known_for", "known_for_unclear")):
+        t = " ".join((answers.get(key) or "").split())
+        letters = re.findall(r"[^\W\d_]", t)
+        latin = re.findall(r"[A-Za-z]", t)
+        if (not letters or t.lower().strip(" .!") in PLACEHOLDERS
+                or (len(latin) == len(letters) and len(latin) >= 3 and not re.search(r"[aeiouyAEIOUY]", t))):
+            out.append(flag)
+    return out
+
+
 def first_name(full: str) -> str:
     return (full or "").split(" ")[0] if full else ""
 
@@ -311,15 +329,16 @@ def merge(attempts: list[dict], answers: dict, flags: list[str]) -> tuple[dict, 
 
 
 def standard(answers: dict) -> dict:
-    return {f: fallback(f, answers, []) for f in FIELDS}
+    return {f: fallback(f, answers, unclear_flags(answers)) for f in FIELDS}
 
 
 async def write(answers: dict, name: str) -> dict:
     """Claude's parts for one attendee: one call, one retry naming what failed, then the standard text part by part."""
     payload = prompts.payload(answers, facts(answers), first_name(name))
     digits = input_digits(answers)
+    known = unclear_flags(answers)
     if llm.mode() == "off":
-        return {"generated": standard(answers), "fallback": list(FIELDS), "flags": [], "problems": [], "source": "standard"}
+        return {"generated": standard(answers), "fallback": list(FIELDS), "flags": known, "problems": [], "source": "standard"}
     attempts: list[dict] = []
     problems: list[dict] = []
     flags: list[str] = []
@@ -333,13 +352,17 @@ async def write(answers: dict, name: str) -> dict:
             problems.append({"field": "call", "problems": [str(e)[:200]]})
             continue
         out = normalise(raw)
-        flags = out["flags"]
+        out["flags"] = flags = [f for f in FLAG_WORDS if f in set(out["flags"]) | set(known)]
+        for flag, field in (("industry_role_unclear", "role_line"), ("known_for_unclear", "known_for_clean")):
+            if flag in known:
+                out[field] = ""            # code already knows it isn't real: no retry spent on it
         attempts.append(out)
         bad = check(out, digits)
         problems += [{"field": f, "problems": p} for f, p in bad.items()]
         if not bad:
             break
         prompt = prompts.retry(payload, raw, bad)
+    flags = flags or known          # the AI call failed both times: code's own flags still apply
     generated, used = merge(attempts, answers, flags)
     return {"generated": generated, "fallback": used, "flags": flags, "problems": problems,
             "source": "ai" if attempts else "standard"}
@@ -456,8 +479,8 @@ def document(doc: dict, *, answers: dict, user: dict, coach_name: Optional[str],
         "full_name": full, "first_name": first_name(full), "coach_name": coach_name or "",
         "prepared_on": _date(doc["at"]), "event_date": cfg["event_date"], "event_when": when + ".",
         "facts": f, "w": w, "text": {**TEXT, "brand": BRAND_PERSON, "event_name": EVENT_NAME, "brand_app": brand},
-        "starting": [("Role and industry", w["role_line"] or f["industry_role"]), ("Experience", f["experience_text"]),
-                     ("Best known for", w["known_for_clean"] or f["known_for"]), ("What you are aiming for", f["aiming_for"])],
+        "starting": [("Role and industry", w["role_line"] or UNCLEAR_ROW), ("Experience", f["experience_text"]),
+                     ("Best known for", w["known_for_clean"] or UNCLEAR_ROW), ("What you are aiming for", f["aiming_for"])],
         "client_line": f"{w['client_kind']} with {cfg['client_size']}." if cfg.get("client_size") else f"{w['client_kind']}.",
         "fee_sub": TEXT["s4"][1].format(area_kind=w["area_kind"]),
         "fee_main": money_range(retainer),
