@@ -21,7 +21,11 @@ router = APIRouter(prefix="/file", tags=["consulting-file"])
 
 @router.get("")
 async def my_file(user: dict = Depends(user_dep())):
-    d = db()
+    return await build(db(), user)
+
+
+async def build(d, user: dict) -> dict:
+    """Everything `user` has made. Also read by the coach view (features/coaching) for an attendee."""
     uid = str(user["_id"])
     r = await d.readiness.find_one({"user_id": uid}, sort=[("at", -1)])
     sp = await start.mine(user)

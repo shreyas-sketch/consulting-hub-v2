@@ -1,8 +1,10 @@
 """Admin-editable app settings (one Mongo document, cached briefly).
 
-    settings {_id: "app", live_case_id, group_session: {title, when, link}, support_whatsapp}
+    settings {_id: "app", live_case_id, group_session: {title, when, link}, support_whatsapp, program_offer}
 
 `live_case_id` is the case shown on the webinar ("One live case"). Change it in Admin before each webinar.
+`program_offer` is what Akshat's program gives, in plain words. Coaches' X-Ray reports use it for "what you'll miss"
+(Admin › Coaches), so the AI never has to guess what the program includes.
 `group_session` is Akshat's group session for account holders who didn't buy L1 — shown on their home screen.
 """
 from __future__ import annotations
@@ -16,7 +18,14 @@ DEFAULTS: dict = {
     "live_case_id": "retail-chain-margins",
     "group_session": {"title": "Group session with Akshat", "when": "", "link": ""},
     "support_whatsapp": "",
+    "program_offer": (
+        "L1, ₹5,000 + GST a month: the 4-3-2-1 action program (month 1, day by day, with a coach), group calls with "
+        "Akshat with recordings and workbooks, session recap packs, the 18 Action Hub tools, Akshat AI, Offer Card, "
+        "Career Story Bank, Industry Insight Pack, Portfolio Project, Pitch Practice on video and Research Notebook. "
+        "It also includes everything in the ₹1,999 plan: a weekly case from real news, Presentation Builder, Visual "
+        "Builder, Website Builder, Listen mode, Doc Reader, Progress Report and Support."),
 }
+PROGRAM_OFFER_MAX = 2000
 
 _cache: dict = {"at": 0.0, "value": None}
 TTL = 20
@@ -62,6 +71,11 @@ async def update(db, patch: dict) -> dict:
                                   "when": _text(g.get("when"), 60), "link": link}
     if "support_whatsapp" in patch:
         clean["support_whatsapp"] = _text(patch["support_whatsapp"], 20)
+    if "program_offer" in patch:
+        offer = _text(patch["program_offer"], PROGRAM_OFFER_MAX)
+        if len(offer) < 20:
+            raise _bad("program_offer", "Describe the program in a sentence or two.")
+        clean["program_offer"] = offer
     if clean:
         await db.settings.update_one({"_id": "app"}, {"$set": clean}, upsert=True)
     _cache["value"] = None

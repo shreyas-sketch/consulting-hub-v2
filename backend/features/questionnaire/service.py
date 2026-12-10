@@ -61,7 +61,7 @@ class QuestionnaireService:
         return self.repo.db
 
     async def is_due(self, user: dict, doc: Optional[dict]) -> bool:
-        if not flags.is_on(FLAG) or (user.get("role") or "user") == "admin":
+        if not flags.is_on(FLAG) or (user.get("role") or "user") != "user":      # team and coaches never
             return False
         if schemas.status_of(doc) == "submitted":
             return False

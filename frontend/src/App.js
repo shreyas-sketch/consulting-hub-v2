@@ -1,6 +1,6 @@
 // Route map — see README.md. Public: / (What's inside) /login /plans /terms /privacy.
 // Member app (/app/*) inside AppShell, login required. Admin (/admin/*) role admin only. Dark only.
-// New free accounts see /app/questionnaire (full screen, outside AppShell) first: see QuestionnaireGate.
+// New free accounts see /app/questionnaire (full screen, outside AppShell) first; coaches get /coach: see MemberGate.
 import { lazy, Suspense } from "react";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { AuthProvider, useAuth } from "@/context/AuthContext";
@@ -44,16 +44,19 @@ const Gpts = P("Gpts");
 const DiagnosticPublic = P("DiagnosticPublic");
 const AdminApp = lazy(() => import("@/app/admin/AdminApp"));
 const AdminLogin = lazy(() => import("@/app/admin/AdminLogin"));
+const CoachApp = lazy(() => import("@/app/coach/CoachApp"));
 
 const fallback = <div className="min-h-[40vh] grid place-items-center"><Spinner /></div>;
 
+// Who may enter the member app. A coach goes to the coach area (/coach) instead.
 // Event questionnaire: a free account goes straight to it after sign-up and can't use the app until it's sent.
 // The server decides (`due`: free plan, not sent yet, Admin › Switches › Event questionnaire on). Paid members and the
 // team never wait on this check. If the check itself fails, the app opens rather than locking the member out.
-function QuestionnaireGate({ children }) {
+function MemberGate({ children }) {
   const { user, plan } = useAuth();
-  const check = !!user && user.role !== "admin" && plan?.plan === "free";
+  const check = !!user && (user.role || "user") === "user" && plan?.plan === "free";
   const q = useQuestionnaire({ enabled: check });
+  if (user?.role === "coach") return <Navigate to="/coach" replace />;
   if (!check) return children;
   if (q.isLoading) return <div className="min-h-screen grid place-items-center"><Spinner /></div>;
   if (q.data?.due) return <Navigate to="/app/questionnaire" replace />;
@@ -76,7 +79,7 @@ export default function App() {
               <Route path="/d/:id" element={<DiagnosticPublic />} />
 
               <Route path="/app/questionnaire" element={<RequireAuth><Questionnaire /></RequireAuth>} />
-              <Route path="/app" element={<RequireAuth><QuestionnaireGate><AppShell /></QuestionnaireGate></RequireAuth>}>
+              <Route path="/app" element={<RequireAuth><MemberGate><AppShell /></MemberGate></RequireAuth>}>
                 <Route index element={<Home />} />
                 <Route path="readiness" element={<Readiness />} />
                 <Route path="start" element={<Start />} />
@@ -98,6 +101,8 @@ export default function App() {
                 ])}
                 <Route path="*" element={<Navigate to="/app" replace />} />
               </Route>
+
+              <Route path="/coach/*" element={<CoachApp />} />
 
               <Route path="/admin/login" element={<AdminLogin />} />
               <Route path="/admin/*" element={<AdminApp />} />
