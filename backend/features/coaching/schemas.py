@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import re
-from typing import Literal, Optional
+from typing import Literal, Optional, Union
 
 from pydantic import BaseModel, Field
 
@@ -38,6 +38,24 @@ class AssignIn(BaseModel):
 class CallIn(BaseModel):
     kind: Literal["debrief", "followup"]
     done: bool
+
+
+class DirectionEdit(BaseModel):
+    """The coach's changes to the written parts: a value replaces the written one; null (or the written text again)
+    goes back to what was written. Lists are one item per line."""
+    edits: dict[str, Optional[Union[str, list[str]]]] = Field(..., max_length=20)
+
+
+class DirectionRegen(BaseModel):
+    keep_edits: bool = True
+
+
+class DirectionShared(BaseModel):
+    shared: bool
+
+
+class DirectionSettings(BaseModel):
+    direction_report: dict
 
 
 def coach(c: dict, attendees: int = 0) -> dict:

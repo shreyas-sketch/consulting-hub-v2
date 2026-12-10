@@ -16,6 +16,12 @@ POST   /api/coach/attendees/{id}/calls     {kind: debrief|followup, done}
 POST   /api/coach/attendees/{id}/xray                                 → makes a new X-Ray (AI)
 GET    /api/coach/attendees/{id}/xray                                 → the latest X-Ray
 GET    /api/coach/attendees/{id}/xray.pdf
+GET    /api/coach/attendees/{id}/report                               → the Consulting Direction Report (made if needed)
+PUT    /api/coach/attendees/{id}/report    {edits: {field: value|null}}
+POST   /api/coach/attendees/{id}/report/regenerate {keep_edits}
+POST   /api/coach/attendees/{id}/report/shared     {shared}
+GET    /api/coach/attendees/{id}/report.pdf                           the PDF to share with the attendee
+PUT    /api/admin/coaches/report-settings  {direction_report}         event day, times, client size, fee ranges
 """
 from __future__ import annotations
 
@@ -29,7 +35,16 @@ from pydantic import BaseModel, Field
 from core.deps import admin_dep, user_dep
 from core.errors import Forbidden
 
-from .schemas import AssignIn, CallIn, CoachEdit, CoachIn
+from .schemas import (
+    AssignIn,
+    CallIn,
+    CoachEdit,
+    CoachIn,
+    DirectionEdit,
+    DirectionRegen,
+    DirectionSettings,
+    DirectionShared,
+)
 from .service import CoachingService
 
 router = APIRouter(tags=["coaching"])
@@ -77,6 +92,11 @@ async def add_coach(body: CoachIn, admin: dict = Admin, svc: CoachingService = S
 @router.put("/admin/coaches/program")
 async def program(body: ProgramIn, _: dict = Admin, svc: CoachingService = Svc):
     return await svc.set_program_offer(body.program_offer)
+
+
+@router.put("/admin/coaches/report-settings")
+async def report_settings(body: DirectionSettings, _: dict = Admin, svc: CoachingService = Svc):
+    return await svc.set_direction_settings(body.direction_report)
 
 
 @router.get("/admin/coaches/attendees")
@@ -129,3 +149,28 @@ async def xray(user_id: str, viewer: dict = Coach, svc: CoachingService = Svc):
 @router.get("/coach/attendees/{user_id}/xray.pdf")
 async def xray_pdf(user_id: str, viewer: dict = Coach, svc: CoachingService = Svc):
     return _pdf(*await svc.xray_pdf(viewer, user_id))
+
+
+@router.get("/coach/attendees/{user_id}/report")
+async def report(user_id: str, viewer: dict = Coach, svc: CoachingService = Svc):
+    return await svc.report(viewer, user_id)
+
+
+@router.put("/coach/attendees/{user_id}/report")
+async def edit_report(user_id: str, body: DirectionEdit, viewer: dict = Coach, svc: CoachingService = Svc):
+    return await svc.edit_report(viewer, user_id, body.edits)
+
+
+@router.post("/coach/attendees/{user_id}/report/regenerate")
+async def regenerate_report(user_id: str, body: DirectionRegen, viewer: dict = Coach, svc: CoachingService = Svc):
+    return await svc.regenerate_report(viewer, user_id, body.keep_edits)
+
+
+@router.post("/coach/attendees/{user_id}/report/shared")
+async def share_report(user_id: str, body: DirectionShared, viewer: dict = Coach, svc: CoachingService = Svc):
+    return await svc.share_report(viewer, user_id, body.shared)
+
+
+@router.get("/coach/attendees/{user_id}/report.pdf")
+async def report_pdf(user_id: str, viewer: dict = Coach, svc: CoachingService = Svc):
+    return _pdf(*await svc.report_pdf(viewer, user_id))

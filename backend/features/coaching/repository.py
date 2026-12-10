@@ -147,3 +147,17 @@ class CoachingRepository(Repository):
 
     async def add_xray(self, doc: dict) -> None:
         await self.db.xrays.insert_one(doc)
+
+    # --------------------------------------------------------------------------- Consulting Direction Report ----
+    async def direction(self, user_id: str) -> Optional[dict]:
+        return await self.db.direction_reports.find_one({"_id": user_id})
+
+    async def direction_states(self, user_ids: list[str]) -> dict[str, str]:
+        """user id → "shared" or "ready" (no entry: not made yet)."""
+        out: dict[str, str] = {}
+        async for d in self.db.direction_reports.find({"_id": {"$in": user_ids}}, {"shared_at": 1}):
+            out[d["_id"]] = "shared" if d.get("shared_at") else "ready"
+        return out
+
+    async def set_direction(self, user_id: str, fields: dict) -> None:
+        await self.db.direction_reports.update_one({"_id": user_id}, {"$set": fields})

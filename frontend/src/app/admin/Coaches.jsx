@@ -4,7 +4,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { apiError } from "@/lib/api";
-import { useAddCoach, useAssign, useAssignable, useCoaches, useEditCoach, useSetProgram } from "@/services/coaching";
+import { useAddCoach, useAssign, useAssignable, useCoaches, useEditCoach, useSetProgram, useSetReportSettings } from "@/services/coaching";
 import { Button, Card, Chip, ErrorLine, Field, Input, Label, Note, OkLine, Select, Sheet, Textarea } from "../components/ui";
 import { AdminLoadable, dt, Table } from "./shared";
 
@@ -181,6 +181,66 @@ function ProgramOffer({ value }) {
   );
 }
 
+// What every Consulting Direction Report fills in from the batch: the event and the indicative fees. The AI never
+// writes a fee: these ranges (rupees) are the only source, by the attendee's years of experience.
+const BANDS = [["under_10", "Under 10 years"], ["10_15", "10 to 15 years"], ["15_25", "15 to 25 years"], ["25_plus", "25+ years"]];
+const KINDS = [["retainer", "Retainer, a month"], ["project", "Three-month project"], ["day", "A day"]];
+const EVENT_FIELDS = [["event_date", "Event day", "Sunday, 10 January 2027"], ["event_start", "Starts", "11:00 am"], ["event_end", "Ends", "6:00 pm"],
+  ["lunch", "Lunch", "1:00 to 2:00"], ["where", "Where", "on Zoom"], ["client_size", "Client size (after the kind of client)", "₹5 crore to ₹200 crore in revenue"]];
+
+function ReportSettings({ value }) {
+  const save = useSetReportSettings();
+  const [v, setV] = useState(value);
+  useEffect(() => { setV(value); }, [value]);
+  if (!v) return null;
+  const fee = (band, kind, i, n) => {
+    const fees = JSON.parse(JSON.stringify(v.fees));
+    fees[band][kind][i] = n === "" ? "" : Number(String(n).replace(/[^\d]/g, ""));
+    setV({ ...v, fees });
+  };
+  const changed = JSON.stringify(v) !== JSON.stringify(value);
+  return (
+    <div className="space-y-4" data-testid="report-settings">
+      <Note>Every attendee's Consulting Direction Report fills these in. Change the event day before each batch. Fees are indicative ranges in rupees (100000 is ₹1 lakh), by the attendee's years of experience. The AI never writes a fee: these are the only source.</Note>
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {EVENT_FIELDS.map(([k, label, ph]) => (
+          <Field key={k} label={label}>
+            <Input value={v[k] || ""} placeholder={ph} maxLength={80} onChange={(e) => setV({ ...v, [k]: e.target.value })} data-testid={`report-setting-${k}`} />
+          </Field>
+        ))}
+      </div>
+      <div className="overflow-x-auto">
+        <table className="w-full text-[14px] min-w-[560px]">
+          <thead><tr className="text-left text-bz-muted text-[13px]"><th className="py-2 pr-3 font-semibold">Experience</th>
+            {KINDS.map(([k, l]) => <th key={k} className="py-2 pr-3 font-semibold">{l}</th>)}</tr></thead>
+          <tbody>
+            {BANDS.map(([band, label]) => (
+              <tr key={band} className="border-t border-bz-line">
+                <td className="py-2 pr-3 font-semibold whitespace-nowrap">{label}</td>
+                {KINDS.map(([kind]) => (
+                  <td key={kind} className="py-2 pr-3">
+                    <div className="flex items-center gap-1">
+                      <Input inputMode="numeric" aria-label={`${label} ${kind} from`} value={v.fees[band][kind][0]} onChange={(e) => fee(band, kind, 0, e.target.value)} className="min-w-[90px]" />
+                      <span className="text-bz-muted">to</span>
+                      <Input inputMode="numeric" aria-label={`${label} ${kind} to`} value={v.fees[band][kind][1]} onChange={(e) => fee(band, kind, 1, e.target.value)} className="min-w-[90px]" />
+                    </div>
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <div className="flex items-center gap-3">
+        <Button variant="secondary" onClick={() => save.mutate(v)} loading={save.isPending} disabled={!changed} data-testid="report-settings-save">Save</Button>
+        {changed && <Button variant="small" onClick={() => setV(value)}>Discard</Button>}
+        {save.isSuccess && !changed && <OkLine>Saved.</OkLine>}
+      </div>
+      {save.isError && <ErrorLine>{apiError(save.error)}</ErrorLine>}
+    </div>
+  );
+}
+
 export default function Coaches() {
   const coaches = useCoaches();
   return (
@@ -198,6 +258,10 @@ export default function Coaches() {
           <Card className="space-y-3">
             <Label>Assign attendees</Label>
             <AssignAttendees coaches={d.items || []} />
+          </Card>
+          <Card className="space-y-2">
+            <Label>Consulting Direction Report: the event and the fees</Label>
+            <ReportSettings value={d.direction_report} />
           </Card>
           <Card className="space-y-2">
             <Label>What the program gives (for the X-Ray)</Label>
