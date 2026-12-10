@@ -18,11 +18,18 @@ export const coachingApi = {
   call: async ({ id, kind, done }) => (await api.post(`/coach/attendees/${id}/calls`, { kind, done })).data,
   // The X-Ray is written by AI and can take up to a minute and a half.
   makeXray: async (id) => (await api.post(`/coach/attendees/${id}/xray`, null, { timeout: 120_000 })).data,
+  setReportSettings: async (direction_report) => (await api.put("/admin/coaches/report-settings", { direction_report })).data,
+  // The Consulting Direction Report: written by AI when the questionnaire is sent; opening it makes it if needed.
+  report: async (id) => (await api.get(`/coach/attendees/${id}/report`, { timeout: 120_000 })).data,
+  editReport: async ({ id, edits }) => (await api.put(`/coach/attendees/${id}/report`, { edits })).data,
+  rewriteReport: async ({ id, keep_edits }) => (await api.post(`/coach/attendees/${id}/report/regenerate`, { keep_edits }, { timeout: 120_000 })).data,
+  shareReport: async ({ id, shared }) => (await api.post(`/coach/attendees/${id}/report/shared`, { shared })).data,
 };
 
 export const pdfUrl = {
   questionnaire: (id) => `${API_BASE}/coach/attendees/${id}/questionnaire.pdf`,
   xray: (id) => `${API_BASE}/coach/attendees/${id}/xray.pdf`,
+  report: (id) => `${API_BASE}/coach/attendees/${id}/report.pdf`,
 };
 
 // ---- admin hooks -----------------------------------------------------------------------------------------------
@@ -48,6 +55,7 @@ export const useAddCoach = () => useCoachingWrite(coachingApi.addCoach);
 export const useEditCoach = () => useCoachingWrite(coachingApi.editCoach);
 export const useAssign = () => useCoachingWrite(coachingApi.assign);
 export const useSetProgram = () => useCoachingWrite(coachingApi.setProgram);
+export const useSetReportSettings = () => useCoachingWrite(coachingApi.setReportSettings);
 
 // ---- coach hooks -----------------------------------------------------------------------------------------------
 export const useMyAttendees = (coachId) =>
@@ -77,3 +85,22 @@ export function useMakeXray(id) {
     },
   });
 }
+
+// ---- the Consulting Direction Report ----------------------------------------------------------------------------
+export const useReport = (id, enabled = true) =>
+  useQuery({ queryKey: qk.coaching.report(id), queryFn: () => coachingApi.report(id), enabled: !!id && enabled, retry: false });
+
+function useReportWrite(id, fn) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body) => fn({ id, ...body }),
+    onSuccess: (report) => {
+      qc.setQueryData(qk.coaching.report(id), report);
+      qc.invalidateQueries({ queryKey: qk.coaching.mineAll });
+    },
+  });
+}
+
+export const useEditReport = (id) => useReportWrite(id, coachingApi.editReport);
+export const useRewriteReport = (id) => useReportWrite(id, coachingApi.rewriteReport);
+export const useShareReport = (id) => useReportWrite(id, coachingApi.shareReport);

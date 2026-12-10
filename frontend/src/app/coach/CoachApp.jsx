@@ -8,14 +8,14 @@ import { ArrowLeft, Download, LogOut, Phone } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { apiError, errCode } from "@/lib/api";
 import { ago, hdate, inr } from "@/lib/format";
-import { pdfUrl, useAttendee, useCallTick, useMakeXray, useMyAttendees } from "@/services/coaching";
+import { pdfUrl, useAttendee, useCallTick, useEditReport, useMakeXray, useMyAttendees, useReport, useRewriteReport, useShareReport } from "@/services/coaching";
 import Logo from "../components/Logo";
-import { AiFrame, Button, Card, Chip, ErrorCard, ErrorLine, Input, Label, Note, Segmented, Skeleton, Spinner, Stat, Thinking } from "../components/ui";
+import { AiFrame, Button, Card, Chip, ErrorCard, ErrorLine, Input, Label, Note, Segmented, Skeleton, Spinner, Stat, Textarea, Thinking } from "../components/ui";
 import { dt, Table } from "../admin/shared";
 
 const Q_STATUS = { not_started: ["Not started", "muted"], in_progress: ["In progress", "muted"], submitted: ["Sent", "gold"] };
 const CALLS = [
-  { kind: "debrief", label: "Debrief call", sub: "Before the event: walk them through their blueprint." },
+  { kind: "debrief", label: "Debrief call", sub: "Before the event: walk them through their Consulting Direction Report." },
   { kind: "followup", label: "Follow-up call", sub: "After the event." },
 ];
 
@@ -66,7 +66,7 @@ function List() {
     <div className="space-y-5" data-testid="coach-list">
       <div>
         <h1 className="font-display text-[30px] sm:text-[34px] leading-[1.1] font-[450]">{q.data.coach?.name ? `${q.data.coach.name}'s attendees` : "Attendees"}</h1>
-        <Note className="mt-1 text-[14px]">Tap an attendee to see their answers and activity, tick your calls, and make their X-Ray.</Note>
+        <Note className="mt-1 text-[14px]">Tap an attendee to share their Consulting Direction Report, see their answers and activity, tick your calls, and make their X-Ray.</Note>
       </div>
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
         <Stat label="Attendees" value={items.length} />
@@ -91,6 +91,7 @@ function List() {
             { key: "tools", label: "Tools used", render: (x) => `${x.tools_used.length} of ${x.tools_total}` },
             { key: "debrief", label: "Debrief", render: (x) => (x.calls.debrief ? <Chip tone="gold">Done</Chip> : "—") },
             { key: "followup", label: "Follow-up", render: (x) => (x.calls.followup ? <Chip tone="gold">Done</Chip> : "—") },
+            { key: "report", label: "Report", render: (x) => (x.report === "shared" ? <Chip tone="gold">Shared</Chip> : x.report === "ready" ? "Ready" : "—") },
             { key: "xray", label: "X-Ray", render: (x) => (x.xray_at ? hdate(x.xray_at) : "—") },
             { key: "last", label: "Last active", render: (x) => (x.last_active ? ago(x.last_active) : "—") },
           ]} />
@@ -174,6 +175,103 @@ function XRay({ id, xray, name }) {
           <div><Label>Talking points</Label><Bullets items={r.talking_points} /></div>
           {r.next_step && <div><Label>Ask for</Label><p className="text-[15px] font-semibold">{r.next_step}</p></div>}
           {action}
+        </div>
+      )}
+    </AiFrame>
+  );
+}
+
+// --------------------------------------------------------------------------- Consulting Direction Report ----
+// The 4-page PDF the coach shares before the event: the area their experience points to, who they could work with,
+// what that work is worth. AI writes the short personal lines; fees and counts come from Admin's settings.
+const asText = (f) => (f.list ? (f.value || []).join("\n") : f.value || "");
+
+function ReportEditor({ id, r }) {
+  const edit = useEditReport(id);
+  const [draft, setDraft] = useState({});
+  const changed = Object.keys(draft).length > 0;
+  const save = () => edit.mutate({ edits: draft }, { onSuccess: () => setDraft({}) });
+  return (
+    <div className="space-y-4" data-testid="report-editor">
+      <Note>Correct anything the AI got wrong. The fees, the event details and the order are fixed. One line per item in the lists.</Note>
+      {r.fields.map((f) => {
+        const v = draft[f.field] ?? asText(f);
+        return (
+          <div key={f.field} className="space-y-1">
+            <div className="flex items-baseline justify-between gap-3 flex-wrap">
+              <label htmlFor={`rf-${f.field}`} className="text-[14px] font-semibold">{f.label}</label>
+              <span className="text-[12.5px] text-bz-muted">
+                {f.standard && "Standard text used"}{f.edited && "Edited by you"}
+              </span>
+            </div>
+            <Textarea id={`rf-${f.field}`} rows={f.list ? 4 : f.field === "coach_note" ? 5 : 2} value={v} maxLength={f.field === "coach_note" ? 600 : 400}
+              onChange={(e) => setDraft({ ...draft, [f.field]: e.target.value })} data-testid={`report-field-${f.field}`} />
+            {f.edited && (
+              <button type="button" className="text-[13px] font-semibold text-bz-gold" onClick={() => edit.mutate({ edits: { [f.field]: null } })}>
+                Go back to the written text
+              </button>
+            )}
+          </div>
+        );
+      })}
+      <div className="flex items-center gap-3 flex-wrap">
+        <Button onClick={save} loading={edit.isPending} disabled={!changed} data-testid="report-save">Save changes</Button>
+        {changed && <Button variant="small" onClick={() => setDraft({})}>Discard</Button>}
+      </div>
+      {edit.isError && <ErrorLine>{apiError(edit.error)}</ErrorLine>}
+    </div>
+  );
+}
+
+function Report({ id, sent }) {
+  const q = useReport(id, sent);
+  const rewrite = useRewriteReport(id);
+  const share = useShareReport(id);
+  const [open, setOpen] = useState(false);
+  const [keep, setKeep] = useState(true);
+  const r = q.data;
+  const edited = r?.fields.some((f) => f.edited);
+  return (
+    <AiFrame title="Consulting Direction Report" right={r ? <DownloadLink href={pdfUrl.report(id)} testid="report-pdf">Download PDF</DownloadLink> : null}>
+      {!sent && <Note>Made from their questionnaire as soon as they send it. Not sent yet.</Note>}
+      {sent && q.isLoading && <Thinking label="Writing their report. This can take up to a minute." />}
+      {sent && q.isError && <ErrorLine>{apiError(q.error, "The report couldn't be opened. Try again.")}</ErrorLine>}
+      {r && (
+        <div className="space-y-4" data-testid="report">
+          <p className="text-[13px] text-bz-muted">
+            {r.source === "ai" ? "Written by AI" : "Standard text (AI isn't connected)"} {dt(r.at)} · version {r.version}
+            {r.source === "ai" && r.standard_count > 0 && ` · standard text in ${r.standard_count} place${r.standard_count > 1 ? "s" : ""}`}
+            {r.shared_at && <> · <Chip tone="gold">Shared {dt(r.shared_at)}</Chip></>}
+          </p>
+          {r.flags.map((x) => <p key={x} className="rounded-bzcard bg-bz-gold-tint p-3 text-[14px]">{x}</p>)}
+          {r.overflow && <ErrorLine>Some text runs past its page ({r.pages} pages instead of 4). Shorten the longest parts.</ErrorLine>}
+          <div>
+            <Label>The area</Label>
+            <p className="font-display text-[20px] leading-snug font-[500]">{r.preview.area}</p>
+          </div>
+          <div className="grid gap-4 md:grid-cols-2">
+            <div><Label>Who they could work with</Label><p className="text-[15px]">{r.preview.clients}</p></div>
+            <div><Label>What they could charge</Label><p className="text-[15px] font-semibold">{r.preview.fees} a month, per client</p>
+              <p className="text-[13px] text-bz-muted">{r.preview.clients_line}</p></div>
+          </div>
+          <div className="flex items-center gap-3 flex-wrap">
+            {r.shared_at
+              ? <Button variant="small" onClick={() => share.mutate({ shared: false })} loading={share.isPending} data-testid="report-unshare">Undo shared</Button>
+              : <Button variant="secondary" onClick={() => share.mutate({ shared: true })} loading={share.isPending} data-testid="report-shared">Mark as shared</Button>}
+            <Button variant="small" onClick={() => setOpen(!open)} data-testid="report-edit-toggle">{open ? "Close the editor" : "Check and edit the written parts"}</Button>
+          </div>
+          <Note>Download the PDF, send it to them on WhatsApp or email, then mark it as shared. Walk them through it on your debrief call.</Note>
+          {open && <ReportEditor key={r.version} id={id} r={r} />}
+          <div className="flex items-center gap-3 flex-wrap border-t border-bz-line pt-3">
+            <Button variant="small" onClick={() => rewrite.mutate({ keep_edits: keep })} loading={rewrite.isPending} data-testid="report-rewrite">Write it again</Button>
+            {edited && (
+              <label className="inline-flex items-center gap-2 text-[13px] text-bz-muted">
+                <input type="checkbox" checked={keep} onChange={(e) => setKeep(e.target.checked)} /> Keep my edits
+              </label>
+            )}
+          </div>
+          {rewrite.isError && <ErrorLine>{apiError(rewrite.error)}</ErrorLine>}
+          {share.isError && <ErrorLine>{apiError(share.error)}</ErrorLine>}
         </div>
       )}
     </AiFrame>
@@ -274,6 +372,7 @@ function Attendee() {
       </div>
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] items-start">
         <div className="space-y-5 min-w-0">
+          <Report id={id} sent={questionnaire.status === "submitted"} />
           <XRay id={id} xray={xray} name={a.name} />
           <Questionnaire q={questionnaire} id={id} />
           <Results r={results} />

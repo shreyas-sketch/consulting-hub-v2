@@ -26,5 +26,6 @@ export const qk = {
     mineAll: ["coaching", "mine"],
     mine: (coachId) => ["coaching", "mine", coachId || null],
     attendee: (id) => ["coaching", "attendee", id],
+    report: (id) => ["coaching", "report", id],
   },
 };

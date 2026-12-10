@@ -106,6 +106,8 @@ class QuestionnaireService:
             raise Conflict("You've already sent your answers.", code="already_submitted") from None
         await events.track(self.db, "questionnaire_submitted", user_id=uid,
                            props={k: final[k] for k in KEYS if BY_KEY[k]["kind"] != "line"})
+        from ..coaching import direction  # the coach's Consulting Direction Report, written in the background
+        direction.after_submit(self.db, uid)
         return {**schemas.mine(doc, due=False), "done_message": DONE_MESSAGE}
 
     async def for_admin(self, user_id: str) -> dict:

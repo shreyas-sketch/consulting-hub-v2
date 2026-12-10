@@ -9,6 +9,7 @@ follow-up call. Admin can open any attendee. Someone else's attendee answers 404
 """
 from __future__ import annotations
 
+import asyncio
 import logging
 import uuid
 from datetime import timedelta
@@ -28,11 +29,12 @@ from .. import file as consulting_file
 from ..common import as_dict, as_list, busy_error, strip_providers, text, text_list
 from ..questionnaire.questions import BY_KEY
 from ..questionnaire.schemas import for_admin as questionnaire_words
-from . import pdf, prompts, schemas
+from . import direction, direction_pdf, pdf, prompts, schemas
 from .repository import PAGE, CoachingRepository, oid
 
 log = logging.getLogger("coaching")
 XRAY_GAP = timedelta(minutes=1)          # one X-Ray per attendee a minute: a double tap doesn't pay for two
+REPORT_GAP = timedelta(seconds=30)       # "Write it again" at most twice a minute per attendee
 NOT_FOUND = "Attendee not found."
 
 
@@ -56,7 +58,7 @@ class CoachingService:
         counts = await self.repo.counts_by_coach()
         s = await appsettings.get(self.db)
         return {"items": [schemas.coach(c, counts.get(str(c["_id"]), 0)) for c in await self.repo.coaches()],
-                "program_offer": s["program_offer"]}
+                "program_offer": s["program_offer"], "direction_report": s["direction_report"]}
 
     async def add_coach(self, admin: dict, name: str, phone: str) -> dict:
         try:
@@ -93,6 +95,10 @@ class CoachingService:
             await self.repo.update_coach(coach_id, fields)
         counts = await self.repo.counts_by_coach()
         return schemas.coach(await self.repo.coach(coach_id), counts.get(coach_id, 0))
+
+    async def set_direction_settings(self, patch: dict) -> dict:
+        s = await appsettings.update(self.db, {"direction_report": patch})
+        return {"direction_report": s["direction_report"]}
 
     async def set_program_offer(self, offer: str) -> dict:
         s = await appsettings.update(self.db, {"program_offer": offer})
@@ -136,9 +142,10 @@ class CoachingService:
         qs = await self.repo.questionnaires(ids)
         acts = await self.repo.activity_summary(ids, list(schemas.TOOLS))
         xr = await self.repo.xray_times(ids)
+        reports = await self.repo.direction_states(ids)
         names = await self._coach_names()
         rows = [schemas.attendee_row(u, q=qs.get(i), coaches=names, activity=acts.get(i), xray_at=xr.get(i))
-                for u, i in zip(users, ids)]
+                | {"report": reports.get(i)} for u, i in zip(users, ids)]
         return {"coach": {"id": cid, "name": names.get(cid) if cid else None} if cid else None,
                 "items": rows, "total": len(rows)}
 
@@ -266,6 +273,76 @@ class CoachingService:
                             made_at=iso(x["at"]), report=x["report"], facts=x.get("facts") or {},
                             questions=q["questions"], activity=acts)
         return data, _filename("X-Ray", a)
+
+
+    # ------------------------------------------------------------------------- Consulting Direction Report ----
+    async def _report(self, viewer: dict, user_id: str, doc: Optional[dict] = None) -> tuple[dict, dict, dict]:
+        """(attendee, stored report, the document as the PDF shows it). 404 no_questionnaire until it is sent."""
+        a = await self._attendee_for(viewer, user_id)
+        doc = doc or await direction.ensure(self.db, user_id)
+        if not doc:
+            raise NotFound("The report is made from the questionnaire, and they haven't sent it yet.", code="no_questionnaire")
+        q = await self.repo.questionnaire(user_id) or {}
+        names = await self._coach_names()
+        cfg = (await appsettings.get(self.db))["direction_report"]
+        d = direction.document(doc, answers=q.get("answers") or {}, user=a, coach_name=names.get(a.get("coach_id")),
+                               cfg=cfg, brand=settings.brand_name)
+        return a, doc, d
+
+    async def _report_view(self, viewer: dict, user_id: str, doc: Optional[dict] = None) -> dict:
+        _, doc, d = await self._report(viewer, user_id, doc)
+        _, pages = await asyncio.to_thread(direction_pdf.render, d)
+        return direction.view(doc, d) | {"pages": pages, "overflow": pages > 4}
+
+    async def report(self, viewer: dict, user_id: str) -> dict:
+        return await self._report_view(viewer, user_id)
+
+    async def edit_report(self, viewer: dict, user_id: str, edits: dict) -> dict:
+        _, doc, _ = await self._report(viewer, user_id)
+        kept = direction.edits_of(doc)
+        for field, value in edits.items():
+            if field != "coach_note" and field not in direction.WRITTEN:
+                raise InvalidInput("This part can't be edited.", code="edit", field=field)
+            if value is None or (isinstance(value, (str, list)) and not value and field in ("coach_note",)):
+                kept.pop(field, None)
+                continue
+            if isinstance(value, str) and direction.WRITTEN.get(field, ("",))[0] == "list":
+                value = [x for x in value.split("\n")]
+            value = direction.clean_edit(field, value)
+            bad = direction.edit_problem(field, value)
+            if bad:
+                raise InvalidInput(f"{direction.LABELS[field]}: {bad}", code="edit", field=field)
+            if field != "coach_note" and value == doc["generated"].get(field):
+                kept.pop(field, None)              # the written text again: no edit
+            else:
+                kept[field] = value
+        await self.repo.set_direction(user_id, {"edits": [{"field": k, "value": v} for k, v in kept.items()]})
+        await events.track(self.db, "report_edited", user_id=user_id, props={"by": str(viewer["_id"]), "fields": sorted(edits)})
+        return await self._report_view(viewer, user_id, await self.repo.direction(user_id))
+
+    async def regenerate_report(self, viewer: dict, user_id: str, keep_edits: bool) -> dict:
+        await self._attendee_for(viewer, user_id)
+        old = await self.repo.direction(user_id)
+        if old and utcnow() - _utc(old["at"]) < REPORT_GAP:
+            raise TooManyRequests("The report was just written. Wait a few seconds and try again.", code="report_wait")
+        try:
+            doc = await direction.generate(self.db, user_id, by=str(viewer["_id"]), keep_edits=keep_edits)
+        except LookupError:
+            raise NotFound("The report is made from the questionnaire, and they haven't sent it yet.", code="no_questionnaire") from None
+        await events.track(self.db, "report_written", user_id=user_id, props={"by": str(viewer["_id"]), "source": doc["source"]})
+        return await self._report_view(viewer, user_id, doc)
+
+    async def share_report(self, viewer: dict, user_id: str, shared: bool) -> dict:
+        await self._report(viewer, user_id)
+        await self.repo.set_direction(user_id, {"shared_at": utcnow() if shared else None})
+        if shared:
+            await events.track(self.db, "report_shared", user_id=user_id, props={"by": str(viewer["_id"])})
+        return await self._report_view(viewer, user_id, await self.repo.direction(user_id))
+
+    async def report_pdf(self, viewer: dict, user_id: str) -> tuple[bytes, str]:
+        _, _, d = await self._report(viewer, user_id)
+        data, _ = await asyncio.to_thread(direction_pdf.render, d)
+        return data, d["filename"]
 
 
 def _utc(dt):
