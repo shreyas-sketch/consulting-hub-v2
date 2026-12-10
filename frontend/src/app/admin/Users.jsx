@@ -100,7 +100,7 @@ function Detail({ id, onClose }) {
             {d.l2 && <div><span className="text-bz-muted">L2</span> {hdate(d.l2.started_at)} → <b>{hdate(d.l2.ends_at)}</b>{d.l2.restart_l1 ? " · L1 to restart in the app after L2" : ""}</div>}
             {u.downsell_offered_at && <div><span className="text-bz-muted">₹1,999 offer shown</span> {dt(u.downsell_offered_at)}</div>}
           </div>
-          {u.role !== "admin" && <QuestionnaireAnswers id={id} />}
+          {(u.role || "user") === "user" && <QuestionnaireAnswers id={id} />}
           <Card inset className="space-y-4">
             <div>
               <Label>Grant a plan</Label>

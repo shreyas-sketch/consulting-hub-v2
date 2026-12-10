@@ -21,6 +21,9 @@ from types import ModuleType
 PLATFORM = ("auth", "accounts.routes", "misc_routes", "notify.service", "billing.routes", "jobs.routes",
             "admin.routes", "media", "growth.events")
 
+# Event: coaches and their attendees (Admin › Coaches, the coach area)
+EVENT = ("features.coaching",)
+
 # Free account (webinar) tools
 WEBINAR = ("features.questionnaire", "features.readiness", "features.start", "features.cases", "features.brief", "features.linkedin",
            "features.linkedin_review", "features.frameworks",
@@ -39,7 +42,7 @@ L1 = ("features.gpts", "features.akshat_ai", "features.program", "features.calls
 L2 = ("features.network", "features.outreach", "features.radar", "features.call_prep", "features.proposals",
       "features.diagnostic", "features.social", "features.bootcamps")
 
-ALL: tuple[str, ...] = PLATFORM + WEBINAR + MEMBER + L1 + L2
+ALL: tuple[str, ...] = PLATFORM + EVENT + WEBINAR + MEMBER + L1 + L2
 
 
 @dataclass(frozen=True)

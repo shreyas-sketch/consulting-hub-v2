@@ -7,6 +7,7 @@ import { Button, Card, Spinner } from "../components/ui";
 import Pulse from "./Pulse";
 import Webinar from "./Webinar";
 import Users from "./Users";
+import Coaches from "./Coaches";
 import Live from "./Live";
 import AdminSupport from "./Support";
 import AdminQuestions from "./Questions";
@@ -28,6 +29,7 @@ export const GROUPS = [
   { name: "Overview", pages: [{ path: "", label: "Pulse", el: Pulse }, { path: "live", label: "Live now", el: Live }, { path: "webinar", label: "Webinar", el: Webinar }] },
   { name: "People", pages: [
     { path: "users", label: "Members", el: Users },
+    { path: "coaches", label: "Coaches", el: Coaches },
     { path: "support", label: "Support inbox", el: AdminSupport },
     { path: "questions", label: "Akshat AI questions", el: AdminQuestions },
   ] },

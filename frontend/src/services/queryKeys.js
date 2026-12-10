@@ -19,4 +19,12 @@ export const qk = {
     mine: ["questionnaire"],
     admin: (userId) => ["admin", "questionnaire", userId],
   },
+  coaching: {
+    coaches: ["coaching", "coaches"],
+    assignableAll: ["coaching", "assignable"],
+    assignable: (params) => ["coaching", "assignable", params || null],
+    mineAll: ["coaching", "mine"],
+    mine: (coachId) => ["coaching", "mine", coachId || null],
+    attendee: (id) => ["coaching", "attendee", id],
+  },
 };
