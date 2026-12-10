@@ -24,9 +24,11 @@ function QChip({ status }) {
   return <Chip tone={tone}>{label}</Chip>;
 }
 
-function DownloadLink({ href, children, testid }) {
+// primary: the gold button, for the PDF a coach shares with the attendee (the Consulting Direction Report)
+function DownloadLink({ href, children, testid, primary = false, small = false }) {
+  const look = primary ? "bg-bz-gold text-bz-on-accent border border-bz-gold hover:bg-bz-gold-light" : "border border-bz-line-strong bg-bz-card text-bz-ink hover:border-bz-gold";
   return (
-    <a href={href} className="inline-flex items-center justify-center gap-2 min-h-[44px] px-4 rounded-bzbtn border border-bz-line-strong bg-bz-card text-bz-ink font-semibold text-[14px] hover:border-bz-gold" data-testid={testid}>
+    <a href={href} className={`inline-flex items-center justify-center gap-2 ${small ? "min-h-[36px] px-3 text-[13px]" : "min-h-[44px] px-4 text-[14px]"} rounded-bzbtn font-semibold ${look}`} data-testid={testid}>
       <Download className="w-4 h-4" aria-hidden /> {children}
     </a>
   );
@@ -232,7 +234,7 @@ function Report({ id, sent }) {
   const r = q.data;
   const edited = r?.fields.some((f) => f.edited);
   return (
-    <AiFrame title="Consulting Direction Report" right={r ? <DownloadLink href={pdfUrl.report(id)} testid="report-pdf">Download PDF</DownloadLink> : null}>
+    <AiFrame title="Consulting Direction Report" right={r ? <DownloadLink primary href={pdfUrl.report(id)} testid="report-pdf">Download the report (PDF)</DownloadLink> : null}>
       {!sent && <Note>Made from their questionnaire as soon as they send it. Not sent yet.</Note>}
       {sent && q.isLoading && <Thinking label="Writing their report. This can take up to a minute." />}
       {sent && q.isError && <ErrorLine>{apiError(q.error, "The report couldn't be opened. Try again.")}</ErrorLine>}
@@ -278,13 +280,22 @@ function Report({ id, sent }) {
   );
 }
 
+// The main download here is the Consulting Direction Report made from these answers (the PDF to share); the plain
+// list of answers is a second, smaller link for the coach only.
 function Questionnaire({ q, id }) {
+  const sent = q.status === "submitted";
   return (
     <Card className="space-y-3">
       <div className="flex items-center justify-between gap-3 flex-wrap">
         <Label className="mb-0">Questionnaire <QChip status={q.status} /></Label>
-        <DownloadLink href={pdfUrl.questionnaire(id)} testid="questionnaire-pdf">Questionnaire PDF</DownloadLink>
+        {sent && <DownloadLink primary href={pdfUrl.report(id)} testid="questionnaire-report-pdf">Download the Consulting Direction Report (PDF)</DownloadLink>}
       </div>
+      {sent && (
+        <div className="flex items-center gap-3 flex-wrap">
+          <DownloadLink small href={pdfUrl.questionnaire(id)} testid="questionnaire-pdf">Just the answers (PDF, for you)</DownloadLink>
+          <Note>The answers list is for you only. Share the Consulting Direction Report with them.</Note>
+        </div>
+      )}
       {q.status === "not_started" ? <Note>Not answered yet.</Note> : (
         <>
           {q.blocker && (

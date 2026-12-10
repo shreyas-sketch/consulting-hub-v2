@@ -237,3 +237,33 @@ def test_admin_sets_the_event_and_the_fees(client, world):  # noqa: F811  (the w
     _use(client, world["coach_a_c"])
     t = _text(client.get(f"/api/coach/attendees/{world['asha']}/report.pdf").content)
     assert "Sunday, 7 February 2027" in t and "₹1.5 lakh to ₹6 lakh" in t
+
+
+@pytest.mark.parametrize("role,known,flags", [
+    ("hsbd", "sdsds", ["industry_role_unclear", "known_for_unclear"]),            # what a real attendee typed
+    ("na", "Turning around branches", ["industry_role_unclear"]),
+    ("HR, IT services", "asdf", ["known_for_unclear"]),
+    ("Pharma, Sales Head", "Hiring and training field teams", []),
+    ("फार्मा, सेल्स हेड", "टीम बनाना", []),                                          # other scripts are left to the AI
+])
+def test_code_flags_answers_that_are_not_real(role, known, flags):
+    assert dr.unclear_flags(dict(RAJESH, industry_role=role, known_for=known)) == flags
+
+
+def test_gibberish_never_reaches_a_shared_report_even_if_the_ai_tidies_it(monkeypatch):
+    a = dict(RAJESH, industry_role="hsbd", known_for="sdsds")
+    calls = []
+
+    async def fake(**kw):
+        calls.append(1)
+        return dict(SAMPLE, role_line="Hsbd", known_for_clean="Sdsds", flags=[])
+    monkeypatch.setattr(llm, "mode", lambda: "live")
+    monkeypatch.setattr(llm, "complete_json", fake)
+    r = run(dr.write(a, "Dishita Sankhe"))
+    assert len(calls) == 1 and r["flags"] == ["industry_role_unclear", "known_for_unclear"]
+    g = r["generated"]
+    assert g["role_line"] == "" and g["known_for_clean"] == "" and g["area_line"] == dr.FALLBACK["area_line"]
+    d = _doc(a, g, name="Dishita Sankhe")
+    t = _text(direction_pdf.render(d)[0])
+    assert "Hsbd" not in t and "hsbd" not in t and "sdsds" not in t.lower()
+    assert dict(d["starting"])["Role and industry"] == "To fill in with your coach"
