@@ -9,8 +9,8 @@ NOKIA = {"circles": {"price": {"verdict": "works", "why": "Phones from about ₹
          "summary": "Price and reach held, but the value circle came apart when smartphones arrived."}
 INTERIOR = {"percents": [60, 30, 10], "recommendation": "wait", "target_pct": 35, "months": 12,
             "reason": "60% comes from one developer; if they leave, the firm loses most of its revenue overnight."}
-COACH = {"zone": 3, "fix": "reach", "actions": ["Run a free monthly career-switch webinar", "Partner with 3 HR communities",
-                                               "Ask alumni for referrals with a small reward"]}
+COACH = {"zone": 2, "fix": "offer", "actions": ["Show prices and delivery times on every listing",
+                                               "Reply to every enquiry within an hour", "Put buyer reviews where people decide"]}
 ALL = {"market-fit": NOKIA, "concentration-risk": INTERIOR, "growth-compass": COACH}
 
 SITU = "A 6-year-old business with a team of 12; profitable, but the owner wants to grow and asked you to look first."
@@ -122,8 +122,21 @@ def test_wrong_answers_are_marked_point_by_point():
     g = grade("concentration-risk", {**INTERIOR, "percents": [59.8, 33, 10], "recommendation": "expand", "target_pct": 50})
     assert [m["ok"] for m in g["marks"]] == [True, False, True, False, False]
     assert g["marks"][0]["right"] == "60% (red)" and g["marks"][1]["right"] == "30% (orange)" and g["marks"][2]["right"] == "10% (green)"
-    g = grade("growth-compass", {**COACH, "zone": 2, "fix": "offer"})
-    assert g["score"] == 0 and "Zone 3" in g["marks"][0]["right"]
+    g = grade("growth-compass", {**COACH, "zone": 3, "fix": "reach"})
+    assert g["score"] == 0 and "Zone 2" in g["marks"][0]["right"]
+    assert g["marks"][1]["right"] == "Fix the conversion" and g["marks"][1]["yours"] == "Fix the visibility"
+
+
+def test_growth_compass_matches_the_event_slides():
+    """The slides' zone words, and a Desk case that isn't the one Akshat solves by hand (the ₹18 lakh coaching business)."""
+    from features.frameworks import FIX_LABEL, FRAMEWORKS
+    fw = FRAMEWORKS["growth-compass"]
+    words = {(z["reach"], z["conversion"]): FIX_LABEL[z["fix"]] for z in fw["zones"]}
+    assert words == {("high", "high"): "Scale what works", ("high", "low"): "Fix the conversion",
+                     ("low", "high"): "Fix the visibility", ("low", "low"): "Fix the offer first"}
+    assert "18 lakh" not in fw["case"]["situation"] and "coach" not in fw["case"]["client"]
+    z = next(z for z in fw["zones"] if z["zone"] == fw["akshat"]["answer"]["zone"])
+    assert z["fix"] == fw["akshat"]["answer"]["fix"]
 
 
 def test_zone_edges_follow_the_workshop():
@@ -194,7 +207,7 @@ OTHER = {
                    "price: fails. Cheaper rivals", "price: fails"),
     "concentration-risk": ({**INTERIOR, "recommendation": "expand", "reason": "Grow while the big client is happy."},
                            "Recommendation: expand", "Recommendation: expand"),
-    "growth-compass": ({**COACH, "zone": 2, "fix": "offer"}, "What to fix: offer", "What to fix: offer"),
+    "growth-compass": ({**COACH, "zone": 4, "fix": "both"}, "What to fix: Fix the offer first", "What to fix: Fix the offer first"),
 }
 
 

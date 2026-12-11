@@ -229,7 +229,7 @@ function Compass({ fw, c, own, a, set }) {
         <div className="rounded-bzcard border border-bz-line bg-bz-panel p-3"><p className="text-[12.5px] text-bz-muted">Conversion</p><p className="font-display text-[26px] tabular">{c.conversion_pct}%<span className="text-[13px] text-bz-muted"> a month</span></p>{own && level(c.conversion_level)}</div>
       </div>
       <div>
-        <p className="text-[14px] font-semibold mb-2">{own ? "Where is the client on the compass? Tap a zone." : "Where is she on the compass? Tap a zone."}</p>
+        <p className="text-[14px] font-semibold mb-2">{own ? "Where is the client on the compass? Tap a zone." : "Where is he on the compass? Tap a zone."}</p>
         <div className="text-center text-[12px] font-semibold text-bz-muted">North · high reach</div>
         <div className="flex items-center gap-2">
           <span className="text-[12px] font-semibold text-bz-muted [writing-mode:vertical-rl] rotate-180">West · low conversion</span>
@@ -239,12 +239,12 @@ function Compass({ fw, c, own, a, set }) {
         <div className="text-center text-[12px] font-semibold text-bz-muted mt-1">South · low reach</div>
       </div>
       <div>
-        <p className="text-[14px] font-semibold mb-2">{own ? "What should they work on?" : "What should she work on?"}</p>
+        <p className="text-[14px] font-semibold mb-2">{own ? "What should they work on?" : "What should he work on?"}</p>
         <Segmented label="What to fix" value={a.fix || ""} onChange={(v) => set({ ...a, fix: v })} testid="fw-fix"
-          options={[{ value: "scale", label: "Keep going, scale" }, { value: "offer", label: "Fix the offer" }, { value: "reach", label: "Fix the reach" }, { value: "both", label: "Both" }]} />
+          options={[{ value: "scale", label: "Scale what works" }, { value: "offer", label: "Fix the conversion" }, { value: "reach", label: "Fix the visibility" }, { value: "both", label: "Fix the offer first" }]} />
       </div>
       <div className="space-y-2">
-        <p className="text-[14px] font-semibold">{own ? "Three actions for the client's next 90 days" : "Three actions for her next 90 days"}</p>
+        <p className="text-[14px] font-semibold">{own ? "Three actions for the client's next 90 days" : "Three actions for his next 90 days"}</p>
         {[0, 1, 2].map((i) => (
           <Input key={i} value={(a.actions || [])[i] || ""} maxLength={240} placeholder={`Action ${i + 1}`} aria-label={`Action ${i + 1}`} data-testid={`fw-action-${i}`}
             onChange={(e) => { const acts = [...(a.actions || ["", "", ""])]; acts[i] = e.target.value; set({ ...a, actions: acts }); }} />

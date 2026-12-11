@@ -291,6 +291,37 @@ def test_brief_refuses_bad_input(client, body):
     assert used(client, "brief") == 0
 
 
+FOUR_PARTS = {"client": {"kind": "Owner-led manufacturer", "detail": "One owner decides."},
+              "swot": {"strengths": [{"point": "Dealer network", "why": "w"}], "weaknesses": [{"point": "Stock", "why": "w"}]},
+              "fit": {"where": "Your niche fits their dealer stock.", "problem": "Stock", "angle": "A stock check",
+                      "close": "Propose a two-week check."}}
+
+
+def test_brief_is_written_through_the_niche_in_four_parts(client, monkeypatch):
+    """The event's four parts (what kind of client, questions, strengths and weaknesses, where you fit), with the
+    member's niche in the prompt. Without a niche it still works."""
+    import llm
+    seen = {}
+
+    async def model(**kw):
+        seen["prompt"] = kw["prompt"]
+        return {"about": "Acme makes pumps.", "questions": ["q1?", "q2?", "q3?"], "opening": "Hi", **FOUR_PARTS}
+    monkeypatch.setattr(llm, "complete_json", model)
+    qa_login(client, plan="member")
+    b = client.post("/api/briefs", json={"company": "Acme Pumps"}).json()
+    assert b["client"]["kind"] and b["swot"]["strengths"] and b["swot"]["weaknesses"] and b["fit"]["close"]
+    assert "has not chosen a niche" in seen["prompt"]
+    from state import db
+    from conftest import run
+    uid = client.get("/api/auth/me").json()["user"]["id"]
+    run(db().snapshots.insert_one({"_id": "s1", "user_id": uid, "at": __import__("datetime").datetime.now(__import__("datetime").timezone.utc),
+                                   "options": [{"niche": "Dealer inventory for pump makers", "who": "owners of pump companies",
+                                                "title": "Inventory consultant"}], "chosen": 0}))
+    b = client.post("/api/briefs", json={"company": "Acme Pumps"}).json()
+    assert "Dealer inventory for pump makers" in seen["prompt"] and b["niche"] == "Inventory consultant"
+    assert client.get("/api/briefs").json()["niche"] == "Inventory consultant"
+
+
 def test_brief_keeps_only_real_news_picks(client, monkeypatch):
     """News items come only from the search list: numbers out of range, 0, negatives, repeats and junk are dropped."""
     import llm
@@ -300,7 +331,7 @@ def test_brief_keeps_only_real_news_picks(client, monkeypatch):
                 "news": [{"i": 1, "why": "a"}, {"i": 1, "why": "again"}, {"i": 0, "why": "zero"}, {"i": -1, "why": "neg"},
                          {"i": 99, "why": "out"}, {"i": "two", "why": "word"}, {"i": 2, "why": "b"}],
                 "problems": [{"problem": "Dealer stock", "why": "w"}], "questions": ["q1?", "q2?", "q3?"],
-                "opening": "Hello. See https://made-up.example.com/acme for more."}
+                "opening": "Hello. See https://made-up.example.com/acme for more.", **FOUR_PARTS}
     monkeypatch.setattr(llm, "complete_json", model)
     qa_login(client, plan="member")
     b = client.post("/api/briefs", json={"company": "Acme Pumps"}).json()
