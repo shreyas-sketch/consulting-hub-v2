@@ -36,6 +36,8 @@ from state import db
 from util import iso
 
 from . import deck_layout as dl
+from . import deck_photos
+from . import deck_shapes as ds
 from .case_bank import model_answer_text
 from .common import run_metered, text
 from .deck_render import render_pdf, render_pptx
@@ -75,20 +77,26 @@ SYSTEM = (
 def _layout_guide(n: int) -> str:
     L = dl.LIMITS
     return f"""SLIDE LAYOUTS (numbers are the most characters allowed; shorter is better):
-- title: title ≤{L['cover_title']}, subtitle ≤{L['subtitle']}. The first slide only. The presenter's name is added for you.
+- title: title ≤{L['cover_title']}, subtitle ≤{L['subtitle']}, photo (a code from PHOTOS). The first slide only. The presenter's name is added for you.
 - agenda: title ≤{L['title']}, items: 3-6 strings ≤{L['agenda_item']}.
-- section: title ≤{L['section_title']}, subtitle ≤{L['section_sub']}. A divider before a new part (decks of 10+ slides only).
-- bullets: title ≤{L['title']}, bullets: 3-6 strings ≤{L['bullet']}.
-- two_column: title ≤{L['title']}, style "compare" or "before_after", left and right: {{heading ≤{L['col_heading']}, points: 2-5 strings ≤{L['col_point']}}}. For before_after, left is today and right is after (the right side is highlighted).
-- big_number: title ≤{L['title']}, stats: 1-3 of {{value ≤{L['stat_value']} (a number only, like "₹40 lakh", "9%", "3x", "90 days"), label ≤{L['stat_label']}}}, note ≤{L['stat_note']} (optional).
+- section: title ≤{L['section_title']}, subtitle ≤{L['section_sub']}, photo (a code from PHOTOS). A divider before a new part (decks of 10+ slides only).
+- bullets: title ≤{L['title']}, bullets: 3-6 strings ≤{L['bullet']}, icons: one name from ICONS per bullet, in the same order.
+- two_column: title ≤{L['title']}, style "compare" or "before_after", left and right: {{heading ≤{L['col_heading']}, points: 2-5 strings ≤{L['col_point']}, icon (a name from ICONS)}}. For before_after, left is today and right is after (the right side is highlighted).
+- big_number: title ≤{L['title']}, stats: 1-3 of {{value ≤{L['stat_value']} (a number only, like "₹40 lakh", "9%", "3x", "90 days"), label ≤{L['stat_label']}, icon (a name from ICONS), progress (optional: 0-100, only when the value is a share of a whole, drawn as a ring)}}, note ≤{L['stat_note']} (optional).
 - quote: quote ≤{L['quote']} (words someone really said, taken from the material; never made up), by ≤{L['quote_by']}.
-- steps: title ≤{L['title']}, steps: 3-6 of {{title ≤{L['step_title']}, text ≤{L['step_text']}}}.
+- steps: title ≤{L['title']}, steps: 3-6 of {{title ≤{L['step_title']}, text ≤{L['step_text']}, icon (a name from ICONS)}}. Arrows join the steps.
 - grid_2x2: title ≤{L['title']}, y_axis ≤{L['axis']} (high at the top), x_axis ≤{L['axis']} (high on the right), cells: exactly 4 of {{title ≤{L['cell_title']}, text ≤{L['cell_text']}}} in the order top-left, top-right, bottom-left, bottom-right; highlight: the index 0-3 of the cell to stress (for example "Do first").
 - table: title ≤{L['title']}, columns: 2-4 strings ≤{L['th']}, rows: 1-5 rows, each a list with one string ≤{L['td']} per column.
-- closing: title ≤{L['closing_title']} (the call to action), text ≤{L['closing_text']}, action ≤{L['action']} (one specific next step with a date or a decision, like "Agree the scope by Friday").
+- closing: title ≤{L['closing_title']} (the call to action), text ≤{L['closing_text']}, action ≤{L['action']} (one specific next step with a date or a decision, like "Agree the scope by Friday"), photo (a code from PHOTOS).
+- chart: title ≤{L['title']}, chart "column" (compare a few items), "bar" (rank items with longer names), "line" (change over time) or "donut" (parts of one whole), unit ≤{L['unit']} (like "%", "₹ lakh", "days"; empty for plain counts), points: 2-8 of {{label ≤{L['chart_label']}, value (a plain number, no units)}}, highlight (index of the point to stress, optional), note ≤{L['chart_note']} (the takeaway in one sentence, optional). ONLY numbers written in the material, copied exactly: never calculate, estimate or invent one. With fewer than two comparable numbers in the material, don't use a chart.
+- diagram: title ≤{L['title']}, style "timeline" (dated phases), "funnel" (stages that narrow down), "cycle" (a loop that repeats) or "pyramid" (levels building on each other), items: 3-6 of {{title ≤{L['diag_title']}, text ≤{L['diag_text']}}} (funnel and pyramid: 3-5), center ≤{L['center']} (cycle only: the idea in the middle).
 Every slide may also have: kicker ≤{L['kicker']} (1-4 words shown in capitals above the title), accent (a few words copied exactly from the title, shown in gold: the key phrase; at most one per title, not on every slide), notes ≤{L['notes']} (what the presenter says on this slide).
 RULES: exactly {n} slides. The first slide is "title" and the last is "closing". Use at least 5 different layouts and never the same layout three times in a row. Keep within every limit.
-JSON: {{"slides": [{{"layout": "title", "kicker": "", "title": "", "accent": "", "subtitle": "", "notes": ""}}, {{"layout": "bullets", "kicker": "", "title": "", "accent": "", "bullets": [""], "notes": ""}}, ...]}}"""
+VISUALS: make the deck visual, not walls of text. In a deck of 7+ slides use at least one chart (when the material gives two or more comparable numbers) or diagram (for a process, a loop, stages or phases), and prefer steps, big_number, two_column and grid_2x2 to plain bullets. Give icons wherever a layout takes them, each one fitting its point.
+ICONS (use these names exactly): {", ".join(ds.ICONS)}.
+PHOTOS (code: what it shows; pick ones that fit the client's world, a different photo on each slide that takes one):
+{deck_photos.prompt_list()}
+JSON: {{"slides": [{{"layout": "title", "kicker": "", "title": "", "accent": "", "subtitle": "", "photo": "", "notes": ""}}, {{"layout": "bullets", "kicker": "", "title": "", "accent": "", "bullets": [""], "icons": [""], "notes": ""}}, ...]}}"""
 
 
 _STF: dict = {"text": None}
@@ -251,6 +259,10 @@ def _fake_slides(m: dict) -> list[dict]:
     later = [
         {"layout": "section", "title": "What we recommend", "accent": "recommend",
          "subtitle": "The one move to start with, and how we will know it is working."},
+        {"layout": "diagram", "kicker": "How we work", "title": "How we run it, every month", "style": "cycle",
+         "center": "One owner, one number", "items": [
+             {"title": "Measure", "text": "One number, every week."}, {"title": "Review", "text": "What moved, and why."},
+             {"title": "Decide", "text": "Keep, change or stop."}, {"title": "Act", "text": "One clear action for the week."}]},
         {"layout": "two_column", "kicker": "Two ways", "title": "Two ways to run the next 90 days", "style": "compare",
          "left": {"heading": "You run it", "points": ["Your team owns every step.", "Lower cost, slower start."]},
          "right": {"heading": "We run it together", "points": ["A weekly review with your team.", "I own the method; you own the results."]}},
@@ -339,12 +351,27 @@ def _fake_slides(m: dict) -> list[dict]:
              for v in nums[:3]] or [{"value": "[add figure]", "label": "The number that matters most"}]
     head = sents[:5]
     rest = sents[5:] or sents[-2:]
+    figures = []                                     # a chart only from figures the notes give, all in one unit
+    pcts = [v for v in nums if v.endswith("%")]
+    group = pcts if len(pcts) >= 2 else [v for v in nums if not v.endswith("%")]
+    for v in group:
+        val = dl._num(v)
+        if val is None or any(f["value"] == val for f in figures):
+            continue
+        sent = next((x for x in _sentences(notes) if v in x), "")
+        before = [w for w in sent[:sent.find(v)].split() if not any(ch.isdigit() for ch in w)][-3:] if v in sent else []
+        figures.append({"label": _c(" ".join(before) or f"Figure {len(figures) + 1}", "chart_label"), "value": val})
+    chart = ([{"layout": "chart", "kicker": "The numbers", "title": "What the numbers say", "chart": "column",
+               "unit": "%" if group is pcts else "", "points": figures[:6], "highlight": 0,
+               "note": _c(_sentences(notes)[0] if _sentences(notes) else "", "chart_note")}]
+             if len(figures) >= 2 else [])
     return [
         {"layout": "agenda", "kicker": "Today", "title": "What we will cover today", "items": [
             "Where things stand", "What we found", "What we recommend", "How we get there", "The next step"]},
         {"layout": "bullets", "kicker": "Where things stand", "title": "What we know today",
          "bullets": _pad(head, 3, ["[add a point from your notes]", "[add a second point]", "[add a third point]"])},
         {"layout": "big_number", "kicker": "The numbers", "title": "The numbers that matter most", "stats": stats},
+        *chart,
         {"layout": "two_column", "kicker": "Before and after", "title": "Where we are and where we want to be",
          "style": "before_after",
          "left": {"heading": "Today", "points": _pad([_c(x, "col_point") for x in _sentences(notes)[:2]], 2, ["[add today]", "[add more]"])},
@@ -391,13 +418,77 @@ def check_ai(raw, m: dict) -> dict:
         log.warning("deck from the AI rejected: %s", e)
         raise llm.LLMError(f"deck: {e}") from e
     deck["slides"][0]["presenter"] = dl._fit_limit(m.get("presenter") or "", dl.LIMITS["presenter"], False, "")
+    return add_visuals(deck, m)
+
+
+_FIGURE = re.compile(r"\d[\d,]*(?:\.\d+)?")
+
+
+def material_numbers(text_: str) -> set:
+    out = set()
+    for f in _FIGURE.findall(text_ or ""):
+        try:
+            out.add(float(f.replace(",", "")))
+        except ValueError:
+            pass
+    return out
+
+
+def _in_material(v: float, nums: set) -> bool:
+    return any(abs(v - x) <= 1e-9 * max(1.0, abs(x)) for x in nums)
+
+
+def _chart_as_table(s: dict) -> dict:
+    """A chart whose numbers aren't all in the material becomes a table to fill in: never a picture of invented data."""
+    unit = s.get("unit", "")
+    head = dl._fit_limit(f"Figure ({unit})" if unit else "Figure", dl.LIMITS["th"], False, "")
+    return dl.clean_slide({"layout": "table", "kicker": s.get("kicker", ""), "title": s["title"], "accent": s.get("accent", ""),
+                           "columns": ["What", head], "rows": [[p["label"], "[add figure]"] for p in s["points"][:5]],
+                           "notes": s.get("notes", "")})
+
+
+def add_visuals(deck: dict, m: dict) -> dict:
+    """New decks (v2): an icon on every point that takes one, a photo on the title, section and closing slides, and
+    charts only from the material's own numbers."""
+    deck["v"] = 2
+    nums = material_numbers(m.get("text") or "")
+    topic = f"{m.get('title', '')} {(m.get('text') or '')[:800]}"
+    used: set = set()
+    out = []
+    for i, s in enumerate(deck["slides"]):
+        lay = s["layout"]
+        if lay == "bullets":
+            s["icons"] = ds.icons_for(s["bullets"], s.get("icons"))
+        elif lay == "steps":
+            names = ds.icons_for([f"{st['title']} {st.get('text', '')}" for st in s["steps"]], [st.get("icon", "") for st in s["steps"]])
+            for st, name in zip(s["steps"], names):
+                st["icon"] = name
+        elif lay == "two_column":
+            sides = [s["left"], s["right"]]
+            names = ds.icons_for([f"{c['heading']} {' '.join(c['points'])}" for c in sides], [c.get("icon", "") for c in sides])
+            for c, name in zip(sides, names):
+                c["icon"] = name
+        elif lay == "big_number":
+            names = ds.icons_for([f"{st['value']} {st['label']}" for st in s["stats"]], [st.get("icon", "") for st in s["stats"]])
+            for st, name in zip(s["stats"], names):
+                st["icon"] = name
+        elif lay in ("title", "section", "closing"):
+            code = s.get("photo") if s.get("photo") in deck_photos.CODES and s.get("photo") not in used else ""
+            s["photo"] = code or deck_photos.pick(f"{s.get('title', '')} {topic}", used, salt=i)
+            used.add(s["photo"])
+        elif lay == "chart" and not all(_in_material(p["value"], nums) for p in s["points"]):
+            log.info("deck chart dropped: numbers not in the material")
+            s = _chart_as_table(s)
+        out.append(s)
+    deck["slides"] = out
     return deck
 
 
-def render_files(deck: dict, *, theme: str, author: str, title: str) -> tuple[bytes, bytes]:
+def render_files(deck: dict, *, theme: str, author: str, title: str, photos: dict | None = None) -> tuple[bytes, bytes]:
     slides = dl.layout_deck(deck, theme=theme, author=author)
-    pptx = render_pptx(slides, title=title, author=author, notes=[s.get("notes", "") for s in deck["slides"]])
-    pdf = render_pdf(slides, title=title, author=author)
+    pptx = render_pptx(slides, title=title, author=author, notes=[s.get("notes", "") for s in deck["slides"]],
+                       photos=photos)
+    pdf = render_pdf(slides, title=title, author=author, photos=photos)
     return pptx, pdf
 
 
@@ -407,7 +498,8 @@ def _slug(title: str) -> str:
 
 
 async def _store(d, *, uid: str, deck: dict, theme: str, author: str, title: str) -> dict:
-    pptx, pdf = await run_in_threadpool(render_files, deck, theme=theme, author=author, title=title)
+    photos = await deck_photos.for_deck(d, deck)
+    pptx, pdf = await run_in_threadpool(render_files, deck, theme=theme, author=author, title=title, photos=photos)
     files, saved = {}, []
     try:
         for kind, data in (("pptx", pptx), ("pdf", pdf)):
@@ -451,7 +543,17 @@ def _public(doc: dict) -> dict:
 async def options():
     return {"themes": THEMES, "tones": [{"key": t["key"], "label": t["label"]} for t in TONES],
             "slides": {"min": dl.SLIDES_MIN, "max": dl.SLIDES_MAX, "default": 8}, "limits": dl.LIMITS,
-            "layouts": list(dl.LAYOUTS)}
+            "layouts": list(dl.LAYOUTS), "icons": list(ds.ICONS),
+            "photos": [{"code": r["code"], "alt": r["alt"]} for r in deck_photos.library()]}
+
+
+@router.get("/photo/{code}")
+async def photo(code: str):
+    """A library photo for the slide preview (the same picture the files embed). Public: these are stock photos."""
+    data = await deck_photos.get(db(), code)
+    if not data:
+        raise NotFound("No such photo.")
+    return Response(data, media_type="image/jpeg", headers={"Cache-Control": "public, max-age=604800"})
 
 
 @router.get("/sources")
@@ -529,7 +631,7 @@ async def edit(deck_id: str, body: DeckEdit, user: dict = Depends(user_dep())):
                                                for s, o in zip(body.slides, old)):
             raise BadRequest("Slides can't be added, removed or moved here.", code="shape")
         try:
-            deck = dl.clean_deck({"slides": body.slides}, strict=True)
+            deck = dl.clean_deck({"slides": body.slides, "v": doc["deck"].get("v")}, strict=True)
         except dl.BadDeck as e:
             raise BadRequest(str(e), code="slide")
         what.append("text")

@@ -6,6 +6,10 @@ is set in "Manrope" (bold for the Bold and ExtraBold roles). On a computer witho
 similar font and its own line breaks may move slightly; the screen says so.
 
 PDF (reportlab): one slide per page (960 x 540 pt), the Manrope files embedded, every line drawn where the layout put it.
+
+Visuals: "path" items (icons, rings, chart wedges, diagram shapes) are PowerPoint custom shapes and PDF paths with the
+same points; "image" items are photos (bytes passed in as photos={code: bytes}), cropped to fill their box from the
+centre. A photo that isn't in `photos` is drawn as its plain fill.
 """
 from __future__ import annotations
 
@@ -20,6 +24,7 @@ from pptx.oxml import parse_xml
 from pptx.oxml.ns import nsdecls, qn
 from pptx.util import Emu, Pt
 from reportlab.lib.colors import HexColor
+from reportlab.lib.utils import ImageReader
 from reportlab.pdfgen import canvas as rl_canvas
 
 from .deck_layout import FONTS, PPTX_BOLD, H, W
@@ -138,6 +143,8 @@ def _fill_frame(tf, it: dict) -> None:
             p.space_before = Pt(it["gap"])
         if it.get("bullet"):
             _bullet_xml(p, it)
+        elif it.get("indent"):                       # text set in from the left (icons sit in the gap)
+            p._p.get_or_add_pPr().set("marL", str(int(_e(it["indent"]))))
         for text, color in para["runs"]:
             r = p.add_run()
             r.text = text
@@ -208,11 +215,72 @@ def _pptx_table(slide, it: dict) -> None:
         _cell_borders(cell, it["head_rule"] if r == 0 else it["row_rule"], 1.25 if r == 0 else 0.75)
 
 
+def _geom_xml(it: dict) -> tuple:
+    """(x, y, w, h, <a:custGeom>) for a path item, its points relative to the bounding box, in EMU."""
+    x0, y0, x1, y1 = it["bbox"]
+    w, h = max(0.5, x1 - x0), max(0.5, y1 - y0)
+    W_, H_ = int(_e(w)), int(_e(h))
+
+    def pt(px, py):
+        return f'<a:pt x="{int(_e(px - x0))}" y="{int(_e(py - y0))}"/>'
+    body = []
+    for c in it["d"]:
+        if c[0] == "M":
+            body.append(f"<a:moveTo>{pt(c[1], c[2])}</a:moveTo>")
+        elif c[0] == "L":
+            body.append(f"<a:lnTo>{pt(c[1], c[2])}</a:lnTo>")
+        elif c[0] == "C":
+            body.append(f"<a:cubicBezTo>{pt(c[1], c[2])}{pt(c[3], c[4])}{pt(c[5], c[6])}</a:cubicBezTo>")
+        elif c[0] == "Z":
+            body.append("<a:close/>")
+    fill_attr = "" if it.get("fill") else ' fill="none"'
+    geom = (f'<a:custGeom {nsdecls("a")}><a:avLst/><a:gdLst/><a:ahLst/><a:cxnLst/><a:rect l="0" t="0" r="r" b="b"/>'
+            f'<a:pathLst><a:path w="{W_}" h="{H_}"{fill_attr}>{"".join(body)}</a:path></a:pathLst></a:custGeom>')
+    return x0, y0, w, h, geom
+
+
+def _pptx_path(slide, it: dict) -> None:
+    x, y, w, h, geom = _geom_xml(it)
+    sp = slide.shapes.add_shape(MSO_SHAPE.RECTANGLE, _e(x), _e(y), _e(w), _e(h))
+    _no_style(sp)
+    sp_pr = sp._element.spPr
+    prst = sp_pr.find(qn("a:prstGeom"))
+    prst.addprevious(parse_xml(geom))
+    sp_pr.remove(prst)
+    _paint(sp, it.get("fill"), it.get("stroke"), it.get("sw", 0))
+    if it.get("stroke") and it.get("sw") and it.get("cap") == "round":
+        ln = sp_pr.find(qn("a:ln"))
+        ln.set("cap", "rnd")
+        ln.append(parse_xml(f'<a:round {nsdecls("a")}/>'))
+
+
+def _cover_crop(data: bytes, w: float, h: float) -> tuple:
+    """(left, top, right, bottom) fractions to crop so the photo fills a w x h box from its centre."""
+    from PIL import Image
+    with Image.open(io.BytesIO(data)) as im:
+        iw, ih = im.size
+    ia, ba = iw / ih, w / h
+    if ia > ba:
+        cut = (1 - ba / ia) / 2
+        return cut, 0.0, cut, 0.0
+    cut = (1 - ia / ba) / 2
+    return 0.0, cut, 0.0, cut
+
+
+def _pptx_image(slide, it: dict, photos: dict) -> None:
+    data = photos.get(it["code"])
+    if not data:
+        _pptx_rect(slide, {**it, "t": "rect", "stroke": None, "sw": 0, "r": 0})
+        return
+    pic = slide.shapes.add_picture(io.BytesIO(data), _e(it["x"]), _e(it["y"]), _e(it["w"]), _e(it["h"]))
+    pic.crop_left, pic.crop_top, pic.crop_right, pic.crop_bottom = _cover_crop(data, it["w"], it["h"])
+
+
 PPTX_DRAW = {"rect": _pptx_rect, "oval": _pptx_oval, "line": _pptx_line, "tri": _pptx_tri, "text": _pptx_text,
-             "table": _pptx_table}
+             "table": _pptx_table, "path": _pptx_path}
 
 
-def render_pptx(slides: list, *, title: str, author: str, notes: list) -> bytes:
+def render_pptx(slides: list, *, title: str, author: str, notes: list, photos: dict | None = None) -> bytes:
     prs = Presentation()
     prs.slide_width, prs.slide_height = _e(W), _e(H)
     blank = prs.slide_layouts[6]
@@ -220,7 +288,10 @@ def render_pptx(slides: list, *, title: str, author: str, notes: list) -> bytes:
         slide = prs.slides.add_slide(blank)
         _pptx_bg(slide, sl["bg"])
         for it in sl["items"]:
-            PPTX_DRAW[it["t"]](slide, it)
+            if it["t"] == "image":
+                _pptx_image(slide, it, photos or {})
+            else:
+                PPTX_DRAW[it["t"]](slide, it)
         if note:
             slide.notes_slide.notes_text_frame.text = note
     cp = prs.core_properties
@@ -343,11 +414,54 @@ def _pdf_table(c, it: dict) -> None:
         _pdf_text(c, cell)
 
 
+def _pdf_path(c, it: dict) -> None:
+    p = c.beginPath()
+    for cmd in it["d"]:
+        if cmd[0] == "M":
+            p.moveTo(cmd[1], H - cmd[2])
+        elif cmd[0] == "L":
+            p.lineTo(cmd[1], H - cmd[2])
+        elif cmd[0] == "C":
+            p.curveTo(cmd[1], H - cmd[2], cmd[3], H - cmd[4], cmd[5], H - cmd[6])
+        elif cmd[0] == "Z":
+            p.close()
+    fill, stroke = it.get("fill"), it.get("stroke") if it.get("sw") else None
+    c.saveState()
+    if fill:
+        c.setFillColor(HexColor(fill))
+    if stroke:
+        c.setStrokeColor(HexColor(stroke))
+        c.setLineWidth(it["sw"])
+        if it.get("cap") == "round":
+            c.setLineCap(1)
+            c.setLineJoin(1)
+    c.drawPath(p, stroke=int(bool(stroke)), fill=int(bool(fill)))
+    c.restoreState()
+
+
+def _pdf_image(c, it: dict, photos: dict) -> None:
+    data = photos.get(it["code"])
+    if not data:
+        _pdf_rect(c, {**it, "stroke": None, "sw": 0, "r": 0})
+        return
+    img = ImageReader(io.BytesIO(data))
+    iw, ih = img.getSize()
+    scale = max(it["w"] / iw, it["h"] / ih)          # cover: fill the box, crop what overflows
+    dw, dh = iw * scale, ih * scale
+    x, y = it["x"] - (dw - it["w"]) / 2, it["y"] - (dh - it["h"]) / 2
+    c.saveState()
+    p = c.beginPath()
+    p.rect(it["x"], H - it["y"] - it["h"], it["w"], it["h"])
+    c.clipPath(p, stroke=0, fill=0)
+    c.drawImage(img, x, H - y - dh, dw, dh)
+    c.restoreState()
+
+
 PDF_DRAW = {"rect": _pdf_rect, "oval": _pdf_oval, "line": _pdf_line, "tri": _pdf_tri, "text": _pdf_text,
-            "table": _pdf_table}
+            "table": _pdf_table, "path": _pdf_path}
 
 
-def render_pdf(slides: list, *, title: str, author: str) -> bytes:
+def render_pdf(slides: list, *, title: str, author: str, photos: dict | None = None) -> bytes:
     buf = io.BytesIO()
     c = rl_canvas.Canvas(buf, pagesize=(W, H), pageCompression=1)
     c.setTitle(title[:200])
@@ -359,7 +473,10 @@ def render_pdf(slides: list, *, title: str, author: str) -> bytes:
     for sl in slides:
         _pdf_bg(c, sl["bg"])
         for it in sl["items"]:
-            PDF_DRAW[it["t"]](c, it)
+            if it["t"] == "image":
+                _pdf_image(c, it, photos or {})
+            else:
+                PDF_DRAW[it["t"]](c, it)
         c.showPage()
     c.save()
     return buf.getvalue()
