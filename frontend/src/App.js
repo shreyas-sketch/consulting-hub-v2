@@ -31,7 +31,7 @@ const AppPlans = lazy(() => import("@/app/pages/AppPlans"));
 // ₹1,999 plan, L1 and L2 tools (one file each; "x" and "x/:id" both go to the same screen)
 const P = (name) => lazy(() => import(`./app/pages/${name}.jsx`));
 const TOOL_ROUTES = [
-  ["decks", "Decks"], ["visuals", "Visuals"], ["website", "Website"], ["listen", "Listen"], ["docs", "Docs"],
+  ["decks", "Decks"], ["visuals", "Visuals"], ["website", "MyWebsite"], ["website-builder", "Website"], ["listen", "Listen"], ["docs", "Docs"],
   ["progress", "Progress"], ["support", "Support"],
   ["program", "Program"], ["calls", "Calls"], ["library", "Library"], ["recaps", "Recaps"], ["gpt", "GptChat"],
   ["akshat-ai", "AkshatAI"], ["offer", "OfferCard"], ["stories", "Stories"], ["insights", "Insights"],

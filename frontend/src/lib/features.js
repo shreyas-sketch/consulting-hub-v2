@@ -12,11 +12,11 @@ export const FEATURES = {
   brief: { name: "Meeting Brief", what: "Before you meet a company, get a one-page brief: news, likely problems and questions to ask.", plan: "free", to: "/app/brief" },
   linkedin: { name: "LinkedIn Profile Review", what: "Upload screenshots of your profile: see it through your ideal client's eyes, get the rewrites and a 30-day post plan.", plan: "free", to: "/app/linkedin" },
   file: { name: "My Consulting File", what: "Everything you've made, on one page you can print or save as PDF.", plan: "free", to: "/app/file" },
+  my_website: { name: "Website", what: "A live 4-page website for your practice, written from your niche and designed for your industry.", plan: "free", to: "/app/website" },
   // ₹1,999 plan
   linkedin_improve: { name: "LinkedIn rewrites", what: "New headline options, an About section and post ideas written around your niche.", plan: "member", to: "/app/linkedin" },
   presentation: { name: "Presentation Builder", what: "Turn a case, a brief or your notes into a client-ready deck.", plan: "member", to: "/app/decks" },
   visuals: { name: "Visual Builder", what: "Frameworks, charts and mind maps for your slides and posts.", plan: "member", to: "/app/visuals" },
-  website: { name: "Website Builder", what: "A consulting website with your offer and contact details, live on its own link.", plan: "member", to: "/app/website" },
   listen: { name: "Listen mode", what: "Hear the weekly case and your briefs as audio on the go.", plan: "member", to: "/app/listen" },
   doc_reader: { name: "Doc Reader", what: "Upload reports and documents, then ask questions about them.", plan: "member", to: "/app/docs" },
   progress: { name: "Progress Report", what: "A monthly report on how far you've come and what to work on next.", plan: "member", to: "/app/progress" },
@@ -46,13 +46,19 @@ export const FEATURES = {
   bootcamps: { name: "Bootcamps", what: "Build your practice step by step, with tasks the team reviews.", plan: "l2", to: "/app/bootcamps" },
 };
 
-export const featureInfo = (key) => FEATURES[key] || { name: "This tool", what: "", plan: "member" };
+// Not listed as tools (no menu row of their own), but named on lock cards and the upgrade sheet.
+const EXTRA_NAMES = {
+  website: { name: "Website Builder (earlier version)", what: "The earlier website builder, for sites made before the Website tab.", plan: "member", to: "/app/website-builder" },
+  website_extras: { name: "Extra website pages", what: "Up to 14 more pages on your website, and the code to host it on your own domain with Employz.ai.", plan: "l2", to: "/app/website" },
+};
+
+export const featureInfo = (key) => FEATURES[key] || EXTRA_NAMES[key] || { name: "This tool", what: "", plan: "member" };
 
 export const WEBINAR_TOOLS = ["readiness", "start", "case", "brief", "linkedin", "file"];
 
 // Menu groups (AppShell). Keys must exist in FEATURES.
 export const MENU_GROUPS = [
-  { plan: "member", label: "₹1,999 plan", title: "Build your presence", keys: ["presentation", "visuals", "website", "listen", "doc_reader", "progress"] },
+  { plan: "member", label: "₹1,999 plan", title: "Build your presence", keys: ["presentation", "visuals", "listen", "doc_reader", "progress"] },
   { plan: "l1", label: "L1", title: "Program and coaching", keys: ["program", "calls", "recordings", "recaps", "action_tools", "akshat_ai", "offer_card", "story_bank", "insight_pack", "portfolio", "pitch", "research"] },
   { plan: "l2", label: "L2 Mentorship", title: "Win clients", keys: ["mentorship_tools", "network_finder", "outreach", "radar", "call_prep", "proposal", "client_diagnostic", "social_builder", "bootcamps"] },
 ];

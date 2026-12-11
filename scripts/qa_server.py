@@ -36,7 +36,25 @@ from mongomock_motor import AsyncMongoMockClient  # noqa: E402
 
 import server  # noqa: E402
 
-app = server.create_app(AsyncMongoMockClient()["consultation_hub_qa"], start_jobs=False, seed=True)
+QA_DB = AsyncMongoMockClient()["consultation_hub_qa"]
+app = server.create_app(QA_DB, start_jobs=False, seed=True)
+
+# The scheduler stays off, but the Website tab's writers run so a site can be built and seen live (fake AI copy).
+from contextlib import asynccontextmanager  # noqa: E402
+
+from features.hosted_sites import service as hosted_sites  # noqa: E402
+
+_lifespan = app.router.lifespan_context
+
+
+@asynccontextmanager
+async def _with_site_writers(a):
+    async with _lifespan(a):
+        await hosted_sites.start(QA_DB)
+        yield
+        hosted_sites.stop()
+
+app.router.lifespan_context = _with_site_writers
 
 if __name__ == "__main__":
     uvicorn.run(app, host=os.environ.get("HOST", "0.0.0.0"), port=int(os.environ.get("PORT", "8765")), log_level="info")

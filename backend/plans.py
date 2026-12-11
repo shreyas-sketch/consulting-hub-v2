@@ -66,7 +66,8 @@ FEATURES: dict[str, dict] = {
     "linkedin_improve": {"min": "member", "name": "LinkedIn rewrites"},
     "presentation": {"min": "member", "name": "Presentation Builder"},
     "visuals": {"min": "member", "name": "Visual Builder"},
-    "website": {"min": "member", "name": "Website Builder"},
+    "website": {"min": "member", "name": "Website Builder"},   # the older builder (/s/<name>); off the menu
+    "my_website": {"min": "free", "name": "Website"},           # the Website tab: every account gets a site (/i/<name>)
     "listen": {"min": "member", "name": "Listen mode"},
     "doc_reader": {"min": "member", "name": "Doc Reader"},
     "progress": {"min": "member", "name": "Progress Report"},
@@ -86,6 +87,7 @@ FEATURES: dict[str, dict] = {
     "recaps": {"min": "l1", "name": "Session Recap Pack"},
     # L2
     "mentorship_tools": {"min": "l2", "name": "Mentorship tools"},
+    "website_extras": {"min": "l2", "name": "Extra website pages and Employz.ai code"},
     "network_finder": {"min": "l2", "name": "Warm Network Finder"},
     "outreach": {"min": "l2", "name": "Outreach Drafter"},
     "radar": {"min": "l2", "name": "Opportunity Radar"},

@@ -179,9 +179,9 @@ const CHIP_TONES = {
   teal: "bg-bz-teal-tint text-bz-teal",
   miss: "bg-bz-miss-tint text-bz-miss",
 };
-export function Chip({ tone = "muted", children, className = "" }) {
+export function Chip({ tone = "muted", children, className = "", ...rest }) {
   return (
-    <span className={`inline-flex items-center gap-1 text-[12px] font-semibold px-2 py-[3px] rounded-bztag whitespace-nowrap ${CHIP_TONES[tone] || CHIP_TONES.muted} ${className}`}>
+    <span {...rest} className={`inline-flex items-center gap-1 text-[12px] font-semibold px-2 py-[3px] rounded-bztag whitespace-nowrap ${CHIP_TONES[tone] || CHIP_TONES.muted} ${className}`}>
       {children}
     </span>
   );
@@ -286,12 +286,12 @@ export function Stat({ label, value, sub, big = false }) {
   );
 }
 
-export function Note({ children, className = "" }) {
+export function Note({ children, className = "", ...rest }) {
   if (!children) return null;
-  return <p className={`text-[13px] leading-relaxed text-bz-muted ${className}`}>{children}</p>;
+  return <p {...rest} className={`text-[13px] leading-relaxed text-bz-muted ${className}`}>{children}</p>;
 }
 
-export function ErrorLine({ children }) {
+export function ErrorLine({ children, ...rest }) {
   // A failed AI call often re-renders the form after a "thinking" state that shortened the page, so the message can
   // land below the fold on a phone. Bring a new message into view; one that is already visible stays put.
   const ref = useRef(null);
@@ -306,7 +306,7 @@ export function ErrorLine({ children }) {
     }
   }, [text]);
   if (!children) return null;
-  return <p ref={ref} className="text-sm text-bz-miss mt-2 scroll-mt-24" role="alert">{children}</p>;
+  return <p {...rest} ref={ref} className="text-sm text-bz-miss mt-2 scroll-mt-24" role="alert">{children}</p>;
 }
 
 export function OkLine({ children }) {

@@ -18,7 +18,7 @@ const WEBINAR = [
 ];
 const TIERS = [
   { plan: "member", name: "₹1,999 plan", price: "₹1,999 + GST a month, or ₹20,000 + GST a year",
-    keys: ["case", "brief", "linkedin_improve", "presentation", "visuals", "website", "listen", "doc_reader", "progress"] },
+    keys: ["case", "brief", "linkedin_improve", "presentation", "visuals", "listen", "doc_reader", "progress"] },
   { plan: "l1", name: "L1", price: "₹5,000 + GST a month, with the 4-3-2-1 action program",
     keys: ["action_tools", "calls", "recordings", "offer_card", "story_bank", "insight_pack", "portfolio", "akshat_ai", "pitch", "research", "recaps"] },
   { plan: "l2", name: "L2 Mentorship", price: "Six months with Akshat, by invitation",

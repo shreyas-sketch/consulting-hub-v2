@@ -24,10 +24,10 @@ PLATFORM = ("auth", "accounts.routes", "misc_routes", "notify.service", "billing
 # Event: coaches and their attendees (Admin › Coaches, the coach area)
 EVENT = ("features.coaching",)
 
-# Free account (webinar) tools
+# Free account (webinar) tools; the Website tab (features.hosted_sites) is for every account
 WEBINAR = ("features.questionnaire", "features.readiness", "features.start", "features.cases", "features.brief", "features.linkedin",
            "features.linkedin_review", "features.frameworks",
-           "features.file")
+           "features.file", "features.hosted_sites")
 
 # ₹1,999 plan
 MEMBER = ("features.weekly", "features.decks", "features.visuals", "features.listen", "features.progress",
