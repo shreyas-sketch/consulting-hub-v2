@@ -58,6 +58,8 @@ EVENTS: dict[str, str] = {
     "l2_started": "Admin started L2 for a member (props.l1_paused)",
     "l1_resumed": "L1 billing resumed after L2 (props.subscription_id)",
     "plan_granted": "Admin grant written (props.plan, months)",
+    "admin_signup_lock": "Admin locked the free members who signed up on one IST day (props.date, locked)",
+    "admin_signup_unlock": "Admin unlocked a sign-up day lock (props.date, unlocked)",
     "share_clicked": "Share tapped (props.surface) — client",
     # messages
     "message_sent": "Inbox alert written (props.kind)",
