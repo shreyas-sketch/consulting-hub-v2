@@ -62,6 +62,8 @@ FEATURES: dict[str, dict] = {
     "brief": {"min": "free", "name": "Meeting Brief"},
     "linkedin": {"min": "free", "name": "LinkedIn Score"},
     "file": {"min": "free", "name": "My Consulting File"},
+    "li_posts": {"min": "free", "name": "LinkedIn Posts"},
+    "plan_of_action": {"min": "free", "name": "Plan of Action"},
     # ₹1,999 plan
     "linkedin_improve": {"min": "member", "name": "LinkedIn rewrites"},
     "presentation": {"min": "member", "name": "Presentation Builder"},
@@ -119,6 +121,8 @@ LIMITS: dict[str, dict[str, Optional[int]]] = {
     "li_plan": _lim(1, 2, 2, free=1),     # 30-day LinkedIn post plans
     "fw_proposal": _lim(10, 20, 30, free=6),   # framework proposals (free: one each for Akshat's case and your own)
     "fw_case": _lim(30, 60, 90, free=6),       # client cases suggested from the member's niche
+    "li_week": _lim(4, 8, 8, free=2),          # LinkedIn Posts: a week of 7 posts (free: one, and one redo)
+    "poa": _lim(4, 8, 8, free=3),              # Plan of Action (free: made again after finishing a skipped step)
     # ₹1,999 plan
     "presentation": _lim(2, 6, 6),
     "visuals": _lim(10, 30, 30),
@@ -144,7 +148,7 @@ LIMITS: dict[str, dict[str, Optional[int]]] = {
     "posts": _lim(0, 0, 30),
 }
 LIMIT_UNITS = {"readiness": "Readiness Scores", "start": "Niche Snapshots", "goal": "Goal Map changes",
-               "case": "case answers", "brief": "Meeting Briefs", "linkedin": "LinkedIn checks", "li_review": "LinkedIn profile reviews", "li_plan": "30-day post plans", "fw_proposal": "framework proposals", "fw_case": "client cases suggested",
+               "case": "case answers", "brief": "Meeting Briefs", "linkedin": "LinkedIn checks", "li_review": "LinkedIn profile reviews", "li_plan": "30-day post plans", "fw_proposal": "framework proposals", "fw_case": "client cases suggested", "li_week": "weeks of LinkedIn posts", "poa": "Plans of Action",
                "presentation": "decks", "visuals": "visuals", "audio": "audio versions", "doc_q": "document questions",
                "progress": "Progress Reports", "site_ai": "website AI edits", "gpt": "messages to the tools",
                "akshat_ai": "questions to Akshat AI", "pitch": "pitch practices", "offer_card": "Offer Cards",

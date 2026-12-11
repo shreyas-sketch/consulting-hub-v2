@@ -14,7 +14,8 @@ from ..questionnaire.schemas import status_of
 # The webinar tools a coach checks off for an attendee (the same list as the admin webinar report).
 TOOLS = {"readiness_done": "Readiness Score", "snapshot_run": "Niche Snapshot", "goal_saved": "Goal Map",
          "case_answered": "Case", "brief_made": "Meeting Brief", "linkedin_checked": "LinkedIn Score",
-         "linkedin_reviewed": "LinkedIn Review", "file_viewed": "My Consulting File"}
+         "linkedin_reviewed": "LinkedIn Review", "li_week_made": "LinkedIn Posts", "plan_of_action_made": "Plan of Action",
+         "file_viewed": "My Consulting File"}
 
 # Activity a coach never needs to see: page loads and login-code plumbing.
 HIDDEN = ("page_view", "otp_requested", "otp_failed", "staff_login")

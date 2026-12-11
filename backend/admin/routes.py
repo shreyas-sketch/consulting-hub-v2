@@ -41,7 +41,8 @@ Admin = Depends(admin_dep())
 
 TOOL_EVENTS = {"readiness_done": "Readiness Score", "snapshot_run": "Niche Snapshot", "goal_saved": "Goal Map",
                "case_answered": "Case answers", "brief_made": "Meeting Brief", "linkedin_checked": "LinkedIn Score",
-               "linkedin_reviewed": "LinkedIn Review", "file_viewed": "My Consulting File"}
+               "linkedin_reviewed": "LinkedIn Review", "li_week_made": "LinkedIn Posts", "plan_of_action_made": "Plan of Action",
+               "file_viewed": "My Consulting File"}
 
 
 def ist_day_start(d: date) -> datetime:
@@ -270,7 +271,8 @@ REPORT_TOOLS: list[tuple[str, tuple[str, ...]]] = [
     ("Readiness Score", ("readiness_done",)), ("Niche Snapshot", ("snapshot_run",)), ("Goal Map", ("goal_saved",)),
     ("Cases", ("case_answered",)), ("Work along with Akshat", ("framework_saved", "framework_proposal")),
     ("Meeting Brief", ("brief_made", "brief_news_retried")), ("LinkedIn Score", ("linkedin_checked",)),
-    ("LinkedIn Review", ("linkedin_reviewed", "linkedin_plan_made")), ("My Consulting File", ("file_viewed",)),
+    ("LinkedIn Review", ("linkedin_reviewed", "linkedin_plan_made")), ("LinkedIn Posts", ("li_week_made",)),
+    ("Plan of Action", ("plan_of_action_made",)), ("My Consulting File", ("file_viewed",)),
     ("Presentation Builder", ("deck_made", "deck_edited")), ("Visual Builder", ("visual_made",)),
     ("Website Builder", ("site_built", "site_ai_edit", "site_published")), ("Listen mode", ("audio_made",)),
     ("Doc Reader", ("doc_uploaded", "doc_asked", "doc_summary")), ("Progress Report", ("progress_made",)),
