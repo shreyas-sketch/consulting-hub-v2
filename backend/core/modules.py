@@ -26,7 +26,7 @@ EVENT = ("features.coaching",)
 
 # Free account (webinar) tools; the Website tab (features.hosted_sites) is for every account
 WEBINAR = ("features.questionnaire", "features.readiness", "features.start", "features.cases", "features.brief", "features.linkedin",
-           "features.linkedin_review", "features.frameworks",
+           "features.linkedin_review", "features.li_posts", "features.plan_action", "features.frameworks",
            "features.file", "features.hosted_sites")
 
 # ₹1,999 plan

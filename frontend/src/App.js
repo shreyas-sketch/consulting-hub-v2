@@ -23,6 +23,8 @@ const CaseView = lazy(() => import("@/app/pages/CaseView"));
 const Brief = lazy(() => import("@/app/pages/Brief"));
 const BriefView = lazy(() => import("@/app/pages/Brief").then((m) => ({ default: m.BriefView })));
 const LinkedIn = lazy(() => import("@/app/pages/LinkedIn"));
+const LinkedInPosts = lazy(() => import("@/app/pages/LinkedInPosts"));
+const PlanOfAction = lazy(() => import("@/app/pages/PlanOfAction"));
 const File = lazy(() => import("@/app/pages/File"));
 const Tools = lazy(() => import("@/app/pages/Tools"));
 const Inbox = lazy(() => import("@/app/pages/Inbox"));
@@ -88,6 +90,8 @@ export default function App() {
                 <Route path="brief" element={<Brief />} />
                 <Route path="brief/:id" element={<BriefView />} />
                 <Route path="linkedin" element={<LinkedIn />} />
+                <Route path="linkedin-posts" element={<LinkedInPosts />} />
+                <Route path="plan-of-action" element={<PlanOfAction />} />
                 <Route path="file" element={<File />} />
                 <Route path="tools" element={<Tools />} />
                 <Route path="inbox" element={<Inbox />} />

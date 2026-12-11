@@ -10,7 +10,7 @@ import {
   Bell, BriefcaseBusiness, CreditCard, FileText, Gauge, Grid2x2, Home, IdCard, Lock, LogOut, Menu, Shield, Target, X,
   ClipboardList, LifeBuoy, ChevronRight, Sparkles, Presentation, Shapes, Globe, Headphones, FileSearch, TrendingUp,
   CalendarCheck, Video, Library, ScrollText, Wrench, MessagesSquare, BadgeIndianRupee, Mic, Newspaper, FolderKanban,
-  Megaphone, BookOpen, GraduationCap, Users, Send, Radar, PhoneCall, FileSignature, Stethoscope, Share2, Flag,
+  Megaphone, BookOpen, GraduationCap, Users, Send, Radar, PhoneCall, FileSignature, Stethoscope, Share2, Flag, PenLine, ListChecks,
 } from "lucide-react";
 import { api } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
@@ -28,6 +28,8 @@ export const NAV_MAIN = [
   { to: "/app/cases", key: "cases", label: "Cases", sub: "Solve it, get a score", icon: ClipboardList, feature: "case" },
   { to: "/app/brief", key: "brief", label: "Meeting Brief", sub: "Prepare for any company", icon: BriefcaseBusiness, feature: "brief" },
   { to: "/app/linkedin", key: "linkedin", label: "LinkedIn Review", sub: "Your profile through a client's eyes", icon: IdCard, feature: "linkedin" },
+  { to: "/app/linkedin-posts", key: "li_posts", label: "LinkedIn Posts", sub: "A week of posts, with images", icon: PenLine, feature: "li_posts" },
+  { to: "/app/plan-of-action", key: "plan_of_action", label: "Plan of Action", sub: "What you have, what comes next", icon: ListChecks, feature: "plan_of_action" },
   { to: "/app/file", key: "file", label: "My Consulting File", sub: "Everything you've made", icon: FileText, feature: "file" },
   { to: "/app/website", key: "website", label: "Website", sub: "Your live website", icon: Globe, feature: "my_website" },
 ];

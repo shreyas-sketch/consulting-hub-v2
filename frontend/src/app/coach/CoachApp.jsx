@@ -3,10 +3,12 @@
 //   /coach/:id    one attendee: questionnaire (and PDF), call ticks, X-Ray (AI, and PDF), results, activity
 // Admin can open it too (from Admin › Coaches › "See their list", ?coach=<id>), and sees any attendee.
 import { useMemo, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { Link, Navigate, Route, Routes, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { ArrowLeft, Download, LogOut, Phone } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
-import { apiError, errCode } from "@/lib/api";
+import { api, apiError, API_BASE, errCode } from "@/lib/api";
+import { PlanBody } from "../pages/PlanOfAction";
 import { ago, hdate, inr } from "@/lib/format";
 import { pdfUrl, useAttendee, useCallTick, useEditReport, useMakeXray, useMyAttendees, useReport, useRewriteReport, useShareReport } from "@/services/coaching";
 import Logo from "../components/Logo";
@@ -361,6 +363,15 @@ function Activity({ items }) {
   );
 }
 
+// The attendee's Plan of Action (made by them on the Desk), to read before the call.
+function CoachPlan({ id }) {
+  const q = useQuery({ queryKey: ["coach-poa", id], queryFn: async () => (await api.get(`/coach/attendees/${id}/plan-of-action`)).data });
+  if (q.isLoading || q.isError) return null;
+  const p = q.data?.plan;
+  if (!p) return <Card data-testid="coach-poa-none"><Label>Plan of Action</Label><p className="text-[14.5px] text-bz-muted">Not made yet.</p></Card>;
+  return <div data-testid="coach-poa"><PlanBody p={p} pdfHref={`${API_BASE.replace(/\/api$/, "")}${p.pdf}`} /></div>;
+}
+
 function Attendee() {
   const { id } = useParams();
   const { search } = useLocation();
@@ -383,6 +394,7 @@ function Attendee() {
       </div>
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] items-start">
         <div className="space-y-5 min-w-0">
+          <CoachPlan id={id} />
           <Report id={id} sent={questionnaire.status === "submitted"} />
           <XRay id={id} xray={xray} name={a.name} />
           <Questionnaire q={questionnaire} id={id} />

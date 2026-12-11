@@ -10,7 +10,9 @@ export const FEATURES = {
   start: { name: "Starting Point", what: "Find your niche with the EDE framework and turn your income goal into weekly numbers.", plan: "free", to: "/app/start" },
   case: { name: "Weekly Case", what: "Solve a real business case, get a score out of 10 and see a model answer.", plan: "free", to: "/app/cases" },
   brief: { name: "Meeting Brief", what: "Before you meet a company, get a one-page brief: news, likely problems and questions to ask.", plan: "free", to: "/app/brief" },
-  linkedin: { name: "LinkedIn Profile Review", what: "Upload screenshots of your profile: see it through your ideal client's eyes, get the rewrites and a 30-day post plan.", plan: "free", to: "/app/linkedin" },
+  linkedin: { name: "LinkedIn Profile Review", what: "Upload screenshots of your profile: see it through your ideal client's eyes and get the rewrites.", plan: "free", to: "/app/linkedin" },
+  li_posts: { name: "LinkedIn Posts", what: "A week of value posts for your niche, Monday to Sunday, each with its image, caption, hashtags and the time to post.", plan: "free", to: "/app/linkedin-posts" },
+  plan_of_action: { name: "Plan of Action", what: "Everything you've done on the Desk in one plan, with what comes next and in what order. As a PDF too.", plan: "free", to: "/app/plan-of-action" },
   file: { name: "My Consulting File", what: "Everything you've made, on one page you can print or save as PDF.", plan: "free", to: "/app/file" },
   my_website: { name: "Website", what: "A live 4-page website for your practice, written from your niche and designed for your industry.", plan: "free", to: "/app/website" },
   // ₹1,999 plan
@@ -54,7 +56,7 @@ const EXTRA_NAMES = {
 
 export const featureInfo = (key) => FEATURES[key] || EXTRA_NAMES[key] || { name: "This tool", what: "", plan: "member" };
 
-export const WEBINAR_TOOLS = ["readiness", "start", "case", "brief", "linkedin", "file"];
+export const WEBINAR_TOOLS = ["readiness", "start", "case", "brief", "linkedin", "li_posts", "plan_of_action", "file"];
 
 // Menu groups (AppShell). Keys must exist in FEATURES.
 export const MENU_GROUPS = [
@@ -66,7 +68,7 @@ export const MENU_GROUPS = [
 // Plain names for the usage counters the server reports (PlanInfo.limits keys, backend plans.LIMITS).
 export const USAGE_NAME = {
   readiness: "Readiness Scores", start: "Niche Snapshots", goal: "Goal Map saves", case: "Case answers", brief: "Meeting Briefs",
-  linkedin: "LinkedIn checks", li_review: "LinkedIn profile reviews", li_plan: "30-day post plans", fw_proposal: "Framework proposals", presentation: "Decks", visuals: "Visuals", audio: "Audio versions", doc_q: "Document questions",
+  linkedin: "LinkedIn checks", li_review: "LinkedIn profile reviews", li_plan: "30-day post plans", li_week: "Weeks of LinkedIn posts", poa: "Plans of Action", fw_proposal: "Framework proposals", presentation: "Decks", visuals: "Visuals", audio: "Audio versions", doc_q: "Document questions",
   progress: "Progress Reports", site_ai: "Website AI edits", gpt: "Action Hub and Mentorship messages", akshat_ai: "Akshat AI questions",
   pitch: "Pitch videos analysed", offer_card: "Offer Cards", story: "Career stories", insight: "Industry Insight Packs",
   portfolio: "Portfolio Projects", contacts: "Contacts scored", outreach: "Outreach messages", radar: "Companies found by Radar",

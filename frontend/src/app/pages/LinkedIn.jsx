@@ -10,7 +10,7 @@ import { useAuth } from "@/context/AuthContext";
 import { hdate } from "@/lib/format";
 import { LockCard, Para, ScoreRing, UsageLine } from "../components/common";
 import { Link } from "react-router-dom";
-import { AiFrame, Button, Card, Chip, ErrorLine, Field, Input, Label, Loadable, Meter, Note, PageHeader, Segmented, Step, Textarea, Thinking } from "../components/ui";
+import { AiFrame, Button, Card, Chip, ErrorLine, Field, Input, Label, LinkButton, Loadable, Meter, Note, PageHeader, Segmented, Step, Textarea, Thinking } from "../components/ui";
 
 function CopyBtn({ text }) {
   const [ok, setOk] = useState(false);
@@ -445,17 +445,7 @@ function PostPlan({ d, usage, review }) {
     } catch (e) { if (![402, 403].includes(e?.response?.status)) setErr(apiError(e)); } finally { setBusy(false); }
   };
   if (busy) return <AiFrame title="Planning your month"><Thinking label="Writing 30 posts for your client. This takes one to two minutes." /></AiFrame>;
-  if (!plan) {
-    return (
-      <Card data-testid="li-plan-empty">
-        <Label>Your 30-day post plan</Label>
-        <p className="text-[15px]">One post a day for 30 days, written for {review?.target || d.target || "your ideal client"}: who you help, how you think, proof from your career, then invitations to talk. Each post is ready to edit and copy.</p>
-        <ErrorLine>{err}</ErrorLine>
-        <Button variant="ai" className="w-full mt-4" onClick={make} disabled={!canRun} data-testid="li-plan-go">Make my 30-day post plan</Button>
-        <UsageLine usage={usage} what="30-day plans" className="mt-2 text-center" />
-      </Card>
-    );
-  }
+  if (!plan) return <PostsLink />;
   const [a, b] = WEEKS[Number(week)] || WEEKS[0];
   const posts = plan.posts.filter((p) => p.day >= a && p.day <= b);
   const done = plan.posts.filter((p) => p.posted).length;
@@ -480,9 +470,19 @@ function PostPlan({ d, usage, review }) {
         options={WEEKS.map(([x, y], i) => ({ value: String(i), label: `Week ${i + 1}` }))} />
       <ul className="space-y-3">{posts.map((p) => <PostCard key={p.day} p={p} planId={plan.id} today={today} onSaved={setPlan} />)}</ul>
       <Note>Put your own figures where you see [number]. At most three hashtags. Reply to every comment in the first hour.</Note>
-      {canRun && <Button variant="secondary" onClick={make} data-testid="li-plan-again">Make a new plan</Button>}
-      <ErrorLine>{err}</ErrorLine>
+      <PostsLink />
     </div>
+  );
+}
+
+// Posts are written in LinkedIn Posts now: a week at a time, with images. An older 30-day plan still shows above.
+function PostsLink() {
+  return (
+    <Card data-testid="li-posts-link">
+      <Label>LinkedIn Posts</Label>
+      <p className="text-[15px]">Write a week of posts for your niche, Monday to Sunday, each with its image, caption, hashtags and the time to post.</p>
+      <LinkButton to="/app/linkedin-posts" variant="ai" className="w-full mt-4" data-testid="li-posts-go">Open LinkedIn Posts</LinkButton>
+    </Card>
   );
 }
 
@@ -498,14 +498,14 @@ export default function LinkedIn() {
   return (
     <div className="space-y-5">
       <PageHeader kicker="LinkedIn Profile Review" ai title="Make your ideal client think," accent="“this is my person.”"
-        sub="Upload screenshots of your LinkedIn profile. We read it the way your ideal client would, show what each section costs you, write what to put instead, and plan 30 days of posts." />
+        sub="Upload screenshots of your LinkedIn profile. We read it the way your ideal client would, show what each section costs you, write what to put instead, and point you to a week of posts." />
       <Loadable q={q} what="your LinkedIn review">
         {(d) => {
           const review = fresh || d.review;
           return (
             <>
               <Segmented label="Show" value={tab} onChange={setTab} testid="li-tab"
-                options={[{ value: "review", label: "Profile review" }, { value: "plan", label: "30-day post plan" }]} />
+                options={[{ value: "review", label: "Profile review" }, { value: "plan", label: "Posts" }]} />
               {tab === "review" && (
                 review && !again
                   ? <ReviewResult r={review} canAgain={canAgain} onAgain={() => setAgain(true)} />
