@@ -2,6 +2,7 @@
 // and PowerPoint files use, on a 960 x 540 canvas scaled to the width it is given. Kerning and ligatures are off so the
 // browser measures text the way the PDF does.
 import { memo, useLayoutEffect, useRef, useState } from "react";
+import { API_BASE } from "@/lib/api";
 
 const FONT = '"Manrope Variable", Manrope, sans-serif';
 const WEIGHT = { regular: 400, semibold: 600, bold: 700, extrabold: 800 };
@@ -18,11 +19,28 @@ function bgStyle(bg) {
   return { backgroundColor: bg.color, backgroundImage: `radial-gradient(ellipse ${g.rx}px ${g.ry}px at ${g.cx}px ${g.cy}px, ${stops})` };
 }
 
+// Path items carry absolute M / L / C / Z commands in slide points (icons, rings, chart wedges, diagram shapes).
+const pathD = (d) => d.map((c) => (c[0] === "Z" ? "Z" : `${c[0]}${c.slice(1).join(" ")}`)).join(" ");
+
 function Shape({ it }) {
   const paint = { fill: it.fill || "none", stroke: it.stroke && it.sw ? it.stroke : "none", strokeWidth: it.sw || 0 };
   if (it.t === "rect") return <rect x={it.x} y={it.y} width={it.w} height={it.h} rx={it.r} ry={it.r} {...paint} />;
   if (it.t === "oval") return <ellipse cx={it.x + it.w / 2} cy={it.y + it.h / 2} rx={it.w / 2} ry={it.h / 2} {...paint} />;
   if (it.t === "line") return <line x1={it.x1} y1={it.y1} x2={it.x2} y2={it.y2} stroke={it.stroke} strokeWidth={it.sw} />;
+  if (it.t === "path") {
+    const round = it.cap === "round";
+    return <path d={pathD(it.d)} fill={it.fill || "none"} stroke={it.stroke && it.sw ? it.stroke : "none"} strokeWidth={it.sw || 0}
+      strokeLinecap={round ? "round" : "butt"} strokeLinejoin={round ? "round" : "miter"} />;
+  }
+  if (it.t === "image") {
+    // The same library photo the files embed, cropped to fill its box from the centre; the fill shows while it loads.
+    return (
+      <g>
+        <rect x={it.x} y={it.y} width={it.w} height={it.h} fill={it.fill} />
+        <image href={`${API_BASE}/decks/photo/${it.code}`} x={it.x} y={it.y} width={it.w} height={it.h} preserveAspectRatio="xMidYMid slice" />
+      </g>
+    );
+  }
   if (it.t === "tri") {
     const { x, y, w, h } = it;
     const pts = it.dir === "up" ? [[x, y + h], [x + w, y + h], [x + w / 2, y]] : [[x, y], [x, y + h], [x + w, y + h / 2]];

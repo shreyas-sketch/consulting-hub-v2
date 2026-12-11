@@ -6,7 +6,11 @@ import { Button, ErrorLine, Field, Input, Note, Select, Sheet, Textarea } from "
 const LAYOUT_NAME = {
   title: "Title", agenda: "Agenda", section: "Section", bullets: "Points", two_column: "Two columns",
   big_number: "Big numbers", quote: "Quote", steps: "Steps", grid_2x2: "Four boxes", table: "Table", closing: "Next step",
+  chart: "Chart", diagram: "Diagram",
 };
+const CHART_KIND = [["column", "Columns"], ["bar", "Bars"], ["line", "Line"], ["donut", "Donut"]];
+const DIAGRAM_STYLE = [["timeline", "Timeline"], ["funnel", "Funnel"], ["cycle", "Cycle"], ["pyramid", "Pyramid"]];
+const PHOTO_LAYOUTS = ["title", "section", "closing"];
 const CELL = ["Top-left", "Top-right", "Bottom-left", "Bottom-right"];
 
 export function layoutName(key) {
@@ -16,7 +20,7 @@ export function layoutName(key) {
 // [{path, label, key (limit), multi, list}] for a slide, in reading order.
 export function fieldsFor(s) {
   const f = [];
-  const add = (path, label, key, multi = false, list = false) => f.push({ path, label, key, multi, list });
+  const add = (path, label, key, multi = false, list = false, num = false) => f.push({ path, label, key, multi, list, num });
   const kicker = () => add(["kicker"], "Small label above the title", "kicker");
   const title = (key = "title") => {
     add(["title"], "Title", key, true);
@@ -87,6 +91,23 @@ export function fieldsFor(s) {
       add(["text"], "Line under the title", "closing_text", true);
       add(["action"], "The next step (in the gold box)", "action", true);
       break;
+    case "chart":
+      kicker(); title();
+      add(["unit"], "Unit shown with the numbers (like %, ₹ lakh, days)", "unit");
+      s.points.forEach((_, i) => {
+        add(["points", i, "label"], `Item ${i + 1}`, "chart_label");
+        add(["points", i, "value"], `Item ${i + 1} number`, "num", false, false, true);
+      });
+      add(["note"], "The takeaway (in the box beside the chart)", "chart_note", true);
+      break;
+    case "diagram":
+      kicker(); title();
+      s.items.forEach((_, i) => {
+        add(["items", i, "title"], `Part ${i + 1}`, "diag_title");
+        add(["items", i, "text"], `Part ${i + 1} detail`, "diag_text", true);
+      });
+      if (s.style === "cycle") add(["center"], "Words in the middle", "center");
+      break;
     default:
       break;
   }
@@ -101,7 +122,7 @@ function setAt(o, [k, ...rest], v) {
   return copy;
 }
 
-export default function SlideEditor({ slide, n, limits, saving, error, onSave, onClose }) {
+export default function SlideEditor({ slide, n, limits, photos = [], saving, error, onSave, onClose }) {
   const [draft, setDraft] = useState(slide);
   const fields = fieldsFor(slide);
   const hasList = fields.some((x) => x.list);
@@ -112,6 +133,15 @@ export default function SlideEditor({ slide, n, limits, saving, error, onSave, o
         {fields.map((fd) => {
           const id = fd.path.join("-");
           const value = getAt(draft, fd.path) ?? "";
+          if (fd.num) {
+            return (
+              <Field key={id} label={fd.label} hint="A number only. Use figures from your own work.">
+                <Input type="number" inputMode="decimal" step="any" min={draft.chart === "line" ? undefined : 0} value={value}
+                  onChange={(e) => setDraft((d) => setAt(d, fd.path, e.target.value === "" ? "" : Number(e.target.value)))}
+                  data-testid={`slide-field-${id}`} />
+              </Field>
+            );
+          }
           const max = limits?.[fd.key] || 200;
           const set = (e) => setDraft((d) => setAt(d, fd.path, e.target.value));
           const count = `${value.length} / ${max}`;
@@ -123,6 +153,28 @@ export default function SlideEditor({ slide, n, limits, saving, error, onSave, o
             </Field>
           );
         })}
+        {slide.layout === "chart" && (
+          <Field label="Chart type">
+            <Select value={draft.chart} onChange={(e) => setDraft((d) => ({ ...d, chart: e.target.value }))} data-testid="slide-field-chart">
+              {CHART_KIND.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+            </Select>
+          </Field>
+        )}
+        {slide.layout === "diagram" && (
+          <Field label="Diagram shape">
+            <Select value={draft.style} onChange={(e) => setDraft((d) => ({ ...d, style: e.target.value }))} data-testid="slide-field-style">
+              {DIAGRAM_STYLE.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+            </Select>
+          </Field>
+        )}
+        {PHOTO_LAYOUTS.includes(slide.layout) && photos.length > 0 && (
+          <Field label="Photo">
+            <Select value={draft.photo || ""} onChange={(e) => setDraft((d) => ({ ...d, photo: e.target.value }))} data-testid="slide-field-photo">
+              <option value="">No photo</option>
+              {photos.map((p) => <option key={p.code} value={p.code}>{p.alt}</option>)}
+            </Select>
+          </Field>
+        )}
         {slide.layout === "grid_2x2" && (
           <Field label="Box in gold">
             <Select value={draft.highlight ?? ""} onChange={(e) => setDraft((d) => ({ ...d, highlight: e.target.value === "" ? null : Number(e.target.value) }))}

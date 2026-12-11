@@ -148,7 +148,7 @@ function DeckView({ id }) {
 
                 {present != null && <Present layout={d.layout} canvas={d.canvas} start={present} onClose={() => setPresent(null)} />}
                 {editing != null && d.deck.slides[editing] && (
-                  <SlideEditor key={`${editing}-${d.updated_at}`} slide={d.deck.slides[editing]} n={editing + 1} limits={opts.data?.limits}
+                  <SlideEditor key={`${editing}-${d.updated_at}`} slide={d.deck.slides[editing]} n={editing + 1} limits={opts.data?.limits} photos={opts.data?.photos}
                     saving={saving} error={editErr} onSave={(s) => saveSlide(editing, s)} onClose={() => setEditing(null)} />
                 )}
               </>

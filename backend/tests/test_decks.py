@@ -264,6 +264,32 @@ def _longest_slides() -> list:
     for ncol in (2, 3, 4):
         out.append({"layout": "table", **head(), "columns": [t("th", i) for i in range(ncol)],
                     "rows": [[t("td", i + j) for i in range(ncol)] for j in range(5)]})
+    # visuals: photos, icons, rings, every chart and diagram at its longest
+    photo = "ws02"
+    out += [
+        {"layout": "title", "kicker": t("kicker"), "title": t("cover_title"), "subtitle": t("subtitle"), "presenter": t("presenter"),
+         "photo": photo},
+        {"layout": "section", "kicker": t("kicker"), "title": t("section_title"), "subtitle": t("section_sub"), "photo": photo},
+        {"layout": "closing", "kicker": t("kicker"), "title": t("closing_title"), "text": t("closing_text"), "action": t("action"),
+         "photo": photo},
+        {"layout": "bullets", **head(), "bullets": [t("bullet", i) for i in range(6)], "icons": ["target"] * 6},
+        {"layout": "two_column", **head(), "style": "before_after", "left": {**col(0), "icon": "users"},
+         "right": {**col(3), "icon": "rocket"}},
+    ]
+    for n in (1, 2, 3):
+        out.append({"layout": "big_number", **head(), "note": t("stat_note"),
+                    "stats": [{"value": t("stat_value", i), "label": t("stat_label", i), "progress": 64, "icon": "target"}
+                              for i in range(n)]})
+    for n in (3, 4, 5, 6):
+        out.append({"layout": "steps", **head(), "steps": [{"title": t("step_title", i), "text": t("step_text", i), "icon": "flag"}
+                                                           for i in range(n)]})
+    for kind in ("column", "bar", "line", "donut"):
+        for note in (t("chart_note"), ""):
+            out.append({"layout": "chart", **head(), "chart": kind, "unit": t("unit"), "note": note, "highlight": 2,
+                        "points": [{"label": t("chart_label", i), "value": 123456789 + i} for i in range(8)]})
+    for style, n in (("timeline", 6), ("funnel", 5), ("cycle", 6), ("pyramid", 5), ("timeline", 3), ("cycle", 3)):
+        out.append({"layout": "diagram", **head(), "style": style, "center": t("center"),
+                    "items": [{"title": t("diag_title", i), "text": t("diag_text", i)} for i in range(n)]})
     return out
 
 
@@ -307,7 +333,7 @@ def test_longest_allowed_text_fits_in_every_layout(theme):
             if k in raw:
                 assert s[k] == raw[k]                  # nothing was cut on the way in
     assert {s["layout"] for s in slides} == set(dl.LAYOUTS)
-    laid = [dl.layout_slide(s, theme=theme, n=i + 1, author=_wide(60)) for i, s in enumerate(slides)]
+    laid = [dl.layout_slide(s, theme=theme, n=i + 1, author=_wide(60), v=2) for i, s in enumerate(slides)]
     assert dl.clipped(laid) == []
     for sl in laid:
         _assert_inside(sl)
