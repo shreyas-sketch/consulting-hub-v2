@@ -1,6 +1,8 @@
-// /app/brief and /app/brief/:id — Meeting Brief: company in, one-page brief out (with a website: what the business does,
-// who it sells to and its niche, read from its own pages; news with real links, likely problems, questions to ask, an
-// opening line). Past briefs listed under the form.
+// /app/brief and /app/brief/:id — Meeting Brief: company in, one-page brief out, written through the member's niche:
+// 1 what kind of client this is, 2 questions to ask, 3 strengths and weaknesses seen through the niche, 4 where you fit
+// (and how to close). Background under it: with a website, what the business does, who it sells to and its niche,
+// read from its own pages; news with real links, likely problems, an opening line. Past briefs listed under the form.
+import { Link } from "react-router-dom";
 import { useEffect, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -70,6 +72,58 @@ function SiteSummary({ site }) {
   );
 }
 
+function Part({ n, title, children, testid }) {
+  return (
+    <section className="mt-6" data-testid={testid}>
+      <h2 className="text-[17px] font-bold"><span className="text-bz-gold mr-2">{n}</span>{title}</h2>
+      <div className="mt-2">{children}</div>
+    </section>
+  );
+}
+
+function Points({ title, items, tone }) {
+  return (
+    <div className="rounded-bzcard border border-bz-line bg-bz-panel p-3.5">
+      <p className={`text-[13px] font-semibold ${tone}`}>{title}</p>
+      <ul className="mt-2 space-y-2.5">
+        {items.map((x) => <li key={x.point}><p className="text-[15px] font-semibold">{x.point}</p>{x.why && <p className="text-[13.5px] text-bz-muted">{x.why}</p>}</li>)}
+      </ul>
+    </div>
+  );
+}
+
+// The event's four parts, through the member's niche (briefs made before them don't have these).
+function FourParts({ b }) {
+  if (!b.client) return null;
+  return (
+    <>
+      {b.niche && <p className="mt-4 text-[13px] text-bz-muted">Seen through your niche: <span className="font-semibold text-bz-ink">{b.niche}</span></p>}
+      <Part n="1" title="What kind of client this is" testid="brief-client">
+        <p className="text-[16px] font-semibold">{b.client.kind}</p>
+        {b.client.detail && <p className="text-[15px] mt-1 leading-relaxed">{b.client.detail}</p>}
+      </Part>
+      <Part n="2" title="Questions to ask in the meeting" testid="brief-questions">
+        <ol className="space-y-1.5 text-[15px] list-decimal pl-5">{b.questions.map((q) => <li key={q}>{q}</li>)}</ol>
+      </Part>
+      <Part n="3" title="Strengths and weaknesses, through your niche" testid="brief-swot">
+        <div className="grid sm:grid-cols-2 gap-3">
+          <Points title="Strengths" items={b.swot?.strengths || []} tone="text-[#0f7a5c]" />
+          <Points title="Weaknesses" items={b.swot?.weaknesses || []} tone="text-[#b4541a]" />
+        </div>
+      </Part>
+      <Part n="4" title="Where you fit, and how to close" testid="brief-fit">
+        <div className="rounded-bzcard border border-bz-gold/60 bg-bz-panel p-4 space-y-2.5 text-[15px]">
+          <p>{b.fit.where}</p>
+          {b.fit.problem && <p><span className="font-semibold">Lead with: </span>{b.fit.problem}</p>}
+          {b.fit.angle && <p><span className="font-semibold">Offer first: </span>{b.fit.angle}</p>}
+          {b.fit.close && <p><span className="font-semibold">To close: </span>{b.fit.close}</p>}
+        </div>
+      </Part>
+      <p className="mt-7 text-[12px] font-semibold text-bz-muted uppercase tracking-wide">Background</p>
+    </>
+  );
+}
+
 export function BriefBody({ b: initial }) {
   const [b, setB] = useState(initial);
   useEffect(() => { setB(initial); }, [initial]);
@@ -78,6 +132,7 @@ export function BriefBody({ b: initial }) {
       <p className="text-[24px] font-display font-[500] tracking-[-0.01em] leading-tight">{b.input.company}</p>
       {(b.input.meeting_with || b.input.purpose) && <p className="text-[14px] text-bz-muted mt-1">{[b.input.meeting_with && `Meeting: ${b.input.meeting_with}`, b.input.purpose].filter(Boolean).join(" · ")}</p>}
       <p className="text-[15px] mt-3 leading-relaxed">{b.about}</p>
+      <FourParts b={b} />
       <SiteSummary site={b.site} />
 
       <div className="mt-5">
@@ -104,10 +159,12 @@ export function BriefBody({ b: initial }) {
         <div className="space-y-3">{b.problems.map((p, i) => <Step key={p.problem} n={i + 1} ai title={p.problem}>{p.why}</Step>)}</div>
       </div>
 
-      <div className="mt-5">
-        <p className="text-[12px] font-semibold text-bz-teal mb-2">Questions to ask</p>
-        <ol className="space-y-1.5 text-[15px] list-decimal pl-5">{b.questions.map((q) => <li key={q}>{q}</li>)}</ol>
-      </div>
+      {!b.client && (
+        <div className="mt-5">
+          <p className="text-[12px] font-semibold text-bz-teal mb-2">Questions to ask</p>
+          <ol className="space-y-1.5 text-[15px] list-decimal pl-5">{b.questions.map((q) => <li key={q}>{q}</li>)}</ol>
+        </div>
+      )}
 
       {b.opening && (
         <div className="mt-5 rounded-bzcard border border-bz-line bg-bz-panel p-3.5">
@@ -157,10 +214,13 @@ export default function Brief() {
   return (
     <div className="space-y-5">
       <PageHeader kicker="Meeting Brief" ai title="Walk into any meeting" accent="already prepared."
-        sub="Type the company you're meeting. In about a minute you get recent news with links, the problems they likely have, questions to ask and an opening line." />
+        sub="Type a company you could work with. In about a minute, seen through your niche: what kind of client it is, the questions to ask, its strengths and weaknesses, and where you fit so you can close." />
       {busy ? <AiFrame title="Meeting Brief"><Thinking label={f.website.trim() ? `Reading ${f.company}'s website and the news on them` : `Reading the news on ${f.company}`} /></AiFrame> : (
         <Card>
           <form onSubmit={run} noValidate className="space-y-3">
+            {list.data && (list.data.niche
+              ? <p className="text-[14px]"><span className="text-bz-muted">Your niche: </span><span className="font-semibold" data-testid="brief-niche">{list.data.niche}</span></p>
+              : <p className="text-[13.5px] text-bz-muted">Find your niche in <Link to="/app/start" className="font-bold text-bz-gold">Starting Point</Link> first: the brief is written through it.</p>)}
             <Field label="Company"><Input value={f.company} onChange={(e) => setF({ ...f, company: e.target.value })} placeholder="e.g. Haldiram's" maxLength={120} data-testid="brief-company" /></Field>
             <div className="grid gap-3 sm:grid-cols-2">
               <Field label="Website (optional)" hint="We read it and sum up what they do, who they sell to and their niche."><Input value={f.website} onChange={(e) => setF({ ...f, website: e.target.value })} placeholder="haldirams.com" maxLength={200} inputMode="url" autoCapitalize="none" data-testid="brief-website" /></Field>

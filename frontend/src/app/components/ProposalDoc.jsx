@@ -8,7 +8,7 @@ import { FileText, Lightbulb, Megaphone, MonitorSmartphone, Users } from "lucide
 
 const NAV = ["Situation", "Diagnosis", "Plan", "Impact", "Next steps"];
 const ICONS = [FileText, Megaphone, MonitorSmartphone, Users, Lightbulb];
-const ZONE_TITLES = { 1: "Scale", 2: "Fix the offer", 3: "Get discovered", 4: "Rebuild" };
+const ZONE_TITLES = { 1: "Scale what works", 2: "Fix the conversion", 3: "Fix the visibility", 4: "Fix the offer first" };
 const ZONE_LINES = {
   1: "Your business is scaling. Stay the course.",
   2: "Enough people know you exist. Your offer or your pitch needs work.",

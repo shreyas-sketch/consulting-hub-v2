@@ -6,8 +6,13 @@
    20% or less green, over 20% to 40% orange, over 40% red. Exercise: a Bangalore interior design firm (Rs 1.8 crore)
    wants to open in Mumbai. 60 / 30 / 10, red zone: wait, bring the 60% down to about 35% over 12 months.
 3. Growth Compass: "my revenue is flat". Reach (north high, south low) x conversion (east high, west low), four zones.
-   Exercise: an online career-coaching business stuck at Rs 18 lakh a year; reach 200 a month, conversion 20% (good):
-   Zone 3, fix reach.
+   Zones (as on the event slides): high reach + high conversion = scale what works; high reach + low conversion =
+   fix the conversion; low reach + high conversion = fix the visibility; low reach + low conversion = fix the offer
+   first. Akshat solves the online career-coaching case (Rs 18 lakh a year) by hand on stage; the Desk's case is a
+   different business: a Jaipur handmade-furniture brand stuck at Rs 60 lakh, reach 1,600 a month (strong), conversion
+   1.25% (furniture brands like it convert 2.5-3%): Zone 2, fix the conversion.
+   Stored `fix` keys stay as they were (scale / offer / reach / both) so saved answers read the same; FIX_LABEL gives
+   the words shown everywhere.
 
 The member does the exercise, saves it (free, any plan, any number of times) and sees how Akshat read the case. Then
 they can generate a client proposal built on their analysis (AI, meter `fw_proposal`).
@@ -143,35 +148,42 @@ FRAMEWORKS: dict[str, dict] = {
         ],
         "zones": [
             {"zone": 1, "direction": "North-east", "reach": "high", "conversion": "high", "fix": "scale",
-             "meaning": "Green zone. Running well: keep doing what works and scale."},
+             "meaning": "Green zone. Running well: scale what works."},
             {"zone": 2, "direction": "North-west", "reach": "high", "conversion": "low", "fix": "offer",
-             "meaning": "Reach is good but people don't buy: fix the offer or the pitch."},
+             "meaning": "Plenty of people know, but too few buy: fix the conversion."},
             {"zone": 3, "direction": "South-east", "reach": "low", "conversion": "high", "fix": "reach",
-             "meaning": "The product and offer work, but too few people know: fix the reach."},
+             "meaning": "The people who find it buy, but too few find it: fix the visibility."},
             {"zone": 4, "direction": "South-west", "reach": "low", "conversion": "low", "fix": "both",
-             "meaning": "Both need work: reach and conversion."},
+             "meaning": "Few know and few buy: fix the offer first, then the visibility."},
         ],
         "case": {
-            "title": "An online coaching business stuck at ₹18 lakh",
-            "client": "an online career-coaching business for working professionals",
-            "situation": "She runs an online coaching business that helps working professionals switch careers. It's "
-                         "3 years old, with happy students, good reviews and a loyal community. But revenue has been "
-                         "stuck at ₹18 lakh a year for 2 years. She has tried posting content, small ads and a new "
-                         "website. Nothing has worked, and she can't work out why. You asked for her numbers: reach is "
-                         "200 people a month, conversion is 20% a month. Your industry research says her conversion is "
-                         "good, but her reach is low.",
-            "task": "Place her on the compass, say what she should work on, and write three actions for the next 90 days.",
-            "reach_per_month": 200, "conversion_pct": 20,
+            "title": "A Jaipur furniture brand stuck at ₹60 lakh",
+            "client": "a handmade-furniture brand in Jaipur",
+            "situation": "He runs a 5-year-old handmade solid-wood furniture brand in Jaipur, with a showroom, an "
+                         "Instagram page that does well and listings on two online marketplaces. Customers who buy "
+                         "love the pieces and leave good reviews. But revenue has been stuck at ₹60 lakh a year for 2 "
+                         "years. He keeps spending on more posts and more ads, and nothing changes. You asked for his "
+                         "numbers: 1,600 people a month enquire, visit the showroom or open a listing (his reach), and "
+                         "1.25% of them buy (about 20 orders a month, at about ₹25,000 an order). Your industry research "
+                         "says his reach is strong for a brand his size, but furniture brands like his usually convert "
+                         "2.5 to 3%.",
+            "task": "Place him on the compass, say what he should work on, and write three actions for the next 90 days.",
+            "reach_per_month": 1600, "conversion_pct": 1.25,
         },
         "akshat": {
-            "answer": {"zone": 3, "fix": "reach"},
-            "read": "High conversion, low reach: Zone 3. Her product and her offer work; too few people know about "
-                    "them. She should fix the reach. Once reach is high too, she moves to Zone 1, high reach and high "
-                    "conversion, and her revenue grows.",
+            "answer": {"zone": 2, "fix": "offer"},
+            "read": "High reach, low conversion: Zone 2, North-west. Plenty of people already know the brand: more posts "
+                    "and ads only bring more people who don't buy. Fix the conversion: why do 98 of every 100 people "
+                    "walk away? Look at prices that aren't shown, slow replies to enquiries, no delivery promise and "
+                    "no reviews where buyers decide. If conversion reaches 2.5%, the same 1,600 people give about 40 "
+                    "orders a month, and revenue roughly doubles without one more rupee on ads.",
         },
     },
 }
 ORDER = sorted(FRAMEWORKS, key=lambda k: FRAMEWORKS[k]["n"])
+# The Growth Compass's fixes in the event slides' words (the stored keys stay as they were).
+FIX_LABEL = {"scale": "Scale what works", "offer": "Fix the conversion", "reach": "Fix the visibility",
+             "both": "Fix the offer first"}
 
 
 def _zone_for(pct: float) -> str:
@@ -392,7 +404,7 @@ def grade_own(key: str, case: dict, a: dict) -> dict:
         yz = next(z for z in fw["zones"] if z["zone"] == a["zone"])
         marks.append({"label": "Zone", "yours": f"Zone {a['zone']} ({yz['direction']})", "right": f"Zone {zone} ({z['direction']})",
                       "ok": a["zone"] == zone})
-        marks.append({"label": "What to fix", "yours": a["fix"], "right": z["fix"], "ok": a["fix"] == z["fix"]})
+        marks.append({"label": "What to fix", "yours": FIX_LABEL[a["fix"]], "right": FIX_LABEL[z["fix"]], "ok": a["fix"] == z["fix"]})
         read = (f"Reach is {case['reach_level']} ({case['reach_per_month']:,} a month) and conversion is "
                 f"{case['conversion_level']} ({case['conversion_pct']:g}%): Zone {zone}, {z['direction']}. {z['meaning']}")
     score = sum(1 for m in marks if m["ok"])
@@ -616,9 +628,10 @@ def grade(key: str, a: dict) -> dict:
                       "ok": a["target_pct"] <= 40})
     else:
         z = next(z for z in fw["zones"] if z["zone"] == a["zone"])
-        marks.append({"label": "Zone", "yours": f"Zone {a['zone']} ({z['direction']})", "right": "Zone 3 (South-east)",
+        rz = next(z for z in fw["zones"] if z["zone"] == ak["zone"])
+        marks.append({"label": "Zone", "yours": f"Zone {a['zone']} ({z['direction']})", "right": f"Zone {rz['zone']} ({rz['direction']})",
                       "ok": a["zone"] == ak["zone"]})
-        marks.append({"label": "What to fix", "yours": a["fix"], "right": ak["fix"], "ok": a["fix"] == ak["fix"]})
+        marks.append({"label": "What to fix", "yours": FIX_LABEL[a["fix"]], "right": FIX_LABEL[ak["fix"]], "ok": a["fix"] == ak["fix"]})
     score = sum(1 for m in marks if m["ok"])
     return {"marks": marks, "score": score, "out_of": len(marks), "correct": score == len(marks), "read": fw["akshat"]["read"]}
 
@@ -646,7 +659,7 @@ def _answer_text(key: str, a: dict, case: Optional[dict] = None) -> str:
         rows = "\n".join(f"- {n}: {p:g}%" for n, p in zip(names, a["percents"]))
         return (f"{rows}\nRecommendation: {a['recommendation']}\nWhy: {a['reason']}\n"
                 f"Target: bring the biggest source to {a['target_pct']:g}% in {a['months']} months")
-    return (f"Zone: {a['zone']}\nWhat to fix: {a['fix']}\nActions for the next 90 days:\n"
+    return (f"Zone: {a['zone']}\nWhat to fix: {FIX_LABEL[a['fix']]}\nActions for the next 90 days:\n"
             + "\n".join(f"- {x}" for x in a["actions"]))
 
 
