@@ -28,7 +28,7 @@ class ConfigError(RuntimeError):
     """The environment is not safe to run in production (see core.settings.Settings.problems)."""
 
 
-async def _on_startup(app: FastAPI, db, *, run_jobs: bool, do_seed: bool) -> None:
+async def _on_startup(app: FastAPI, db, *, run_jobs: bool, do_seed: bool, site_writers: bool = False) -> None:
     from auth import seed_admin
     from core import flags
     from indexes import ensure_indexes
@@ -55,6 +55,9 @@ async def _on_startup(app: FastAPI, db, *, run_jobs: bool, do_seed: bool) -> Non
             await flags.refresh(db, force=True)
 
     app.state.flag_task = asyncio.get_running_loop().create_task(keep_flags_fresh())
+    if site_writers:                      # the Website tab's writers: every worker runs some, claims are atomic
+        from features.hosted_sites import service as hosted_sites
+        await hosted_sites.start(db)
     if run_jobs:
         app.state.scheduler = start_scheduler(db)
         log.info("in-process scheduler started")
@@ -64,6 +67,8 @@ async def _on_shutdown(app: FastAPI) -> None:
     task = getattr(app.state, "flag_task", None)
     if task:
         task.cancel()
+    from features.hosted_sites import service as hosted_sites
+    hosted_sites.stop()
     scheduler = getattr(app.state, "scheduler", None)
     if scheduler:
         scheduler.shutdown(wait=False)
@@ -96,7 +101,7 @@ def create_app(db=None, *, start_jobs: bool | None = None, seed: bool | None = N
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
-        await _on_startup(app, db, run_jobs=run_jobs, do_seed=do_seed)
+        await _on_startup(app, db, run_jobs=run_jobs, do_seed=do_seed, site_writers=start_jobs is not False)
         try:
             yield
         finally:

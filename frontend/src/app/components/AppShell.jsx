@@ -29,6 +29,7 @@ export const NAV_MAIN = [
   { to: "/app/brief", key: "brief", label: "Meeting Brief", sub: "Prepare for any company", icon: BriefcaseBusiness, feature: "brief" },
   { to: "/app/linkedin", key: "linkedin", label: "LinkedIn Review", sub: "Your profile through a client's eyes", icon: IdCard, feature: "linkedin" },
   { to: "/app/file", key: "file", label: "My Consulting File", sub: "Everything you've made", icon: FileText, feature: "file" },
+  { to: "/app/website", key: "website", label: "Website", sub: "Your live website", icon: Globe, feature: "my_website" },
 ];
 const NAV_ACCOUNT = [
   { to: "/app/inbox", key: "inbox", label: "Inbox", sub: "Messages from the team", icon: Bell },

@@ -18,6 +18,8 @@ import AdminLibrary from "./Library";
 import AdminRecaps from "./Recaps";
 import AdminBootcamps from "./Bootcamps";
 import AdminDomains from "./Domains";
+import AdminHostedSites from "./HostedSites";
+import AdminSiteTemplates from "./SiteTemplates";
 import AdminWhatsApp from "./WhatsApp";
 import AdminKnowledge from "./Knowledge";
 import AdminFeatures from "./Features";
@@ -44,6 +46,8 @@ export const GROUPS = [
     { path: "settings", label: "Live case & group session", el: AdminSettings },
     { path: "weekly", label: "Weekly case", el: AdminWeekly },
     { path: "kb", label: "Knowledge base", el: AdminKnowledge },
+    { path: "websites", label: "Member websites", el: AdminHostedSites },
+    { path: "site-templates", label: "Website templates", el: AdminSiteTemplates },
     { path: "domains", label: "Website domains", el: AdminDomains },
   ] },
   { name: "Control", pages: [

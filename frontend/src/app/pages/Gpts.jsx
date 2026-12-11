@@ -22,7 +22,7 @@ const COPY = {
   },
 };
 
-const NATIVE = { "/app/decks": "Presentation Builder", "/app/website": "Website Builder" };
+const NATIVE = { "/app/decks": "Presentation Builder", "/app/website": "Website" };
 
 function ToolCard({ g, busy, anyBusy, onStart }) {
   return (
