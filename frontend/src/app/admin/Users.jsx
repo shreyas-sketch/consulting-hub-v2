@@ -166,12 +166,88 @@ function Detail({ id, onClose }) {
   );
 }
 
+// Lock (revoke) every FREE member who signed up on one day (India time). Paid members are never touched.
+// Preview first, then a second press to confirm. Unlock reverses only this action's locks.
+const istYesterday = () => {
+  const d = new Date(Date.now() + 5.5 * 3600e3 - 864e5);
+  return d.toISOString().slice(0, 10);
+};
+
+function SignupLock({ onClose }) {
+  const qc = useQueryClient();
+  const [day, setDay] = useState(istYesterday());
+  const [sure, setSure] = useState("");
+  const [busy, setBusy] = useState("");
+  const [msg, setMsg] = useState("");
+  const [err, setErr] = useState("");
+  const q = useQuery({ queryKey: ["admin", "signup-lock", day], queryFn: async () => (await api.get("/admin/users/signup-lock", { params: { date: day } })).data, enabled: Boolean(day) });
+  const d = q.data;
+  const act = async (kind) => {
+    setBusy(kind); setErr(""); setMsg("");
+    try {
+      const body = { date: day, ids: kind === "lock" ? (d?.free || []).map((r) => r.id) : [] };
+      const { data } = await api.post(`/admin/users/signup-${kind}`, body);
+      qc.setQueryData(["admin", "signup-lock", day], data);
+      qc.invalidateQueries({ queryKey: ["admin", "users"] });
+      setMsg(kind === "lock" ? `${data.locked} accounts locked.` : `${data.unlocked} accounts unlocked.`);
+    } catch (e) {
+      setErr(apiError(e));
+    } finally {
+      setBusy(""); setSure("");
+    }
+  };
+  return (
+    <Sheet open onClose={onClose} title="Lock sign-ups from one day" wide>
+      <div className="space-y-4">
+        <p className="text-[14px] text-bz-muted">Locks every <b className="text-bz-ink">free</b> account that signed up on this day (India time): they can't log in, and anyone logged in is signed out. Paid members, coaches and admins are never locked. You can unlock the whole day later.</p>
+        <Field label="Sign-up day">
+          <Input type="date" value={day} onChange={(e) => { setDay(e.target.value); setSure(""); setMsg(""); }} className="sm:max-w-[220px]" data-testid="signup-lock-date" />
+        </Field>
+        {q.isLoading && <Skeleton lines={3} />}
+        {q.isError && <p className="text-sm text-bz-miss">{apiError(q.error)}</p>}
+        {d && (
+          <>
+            <div className="flex flex-wrap gap-2 text-[13px]">
+              <Chip tone="gold" data-testid="signup-lock-count">{d.free.length} free to lock</Chip>
+              <Chip>{d.paid_skipped} paid, not touched</Chip>
+              <Chip>{d.already_locked} already locked</Chip>
+              {d.locked_by_this > 0 && <Chip tone="miss">{d.locked_by_this} locked by this action</Chip>}
+            </div>
+            {d.free.length > 0 && (
+              <div className="max-h-[300px] overflow-y-auto border border-bz-line rounded-bzbtn">
+                <Table rows={d.free} cols={[
+                  { key: "name", label: "Name" },
+                  { key: "phone", label: "Phone" },
+                  { key: "email", label: "Email" },
+                  { key: "created_at", label: "Joined", render: (r) => dt(r.created_at) },
+                ]} />
+              </div>
+            )}
+            <div className="flex flex-wrap gap-2 items-center">
+              {d.free.length > 0 && (sure === "lock"
+                ? <Button variant="danger" loading={busy === "lock"} onClick={() => act("lock")} data-testid="signup-lock-confirm">Yes, lock {d.free.length} accounts</Button>
+                : <Button variant="danger" onClick={() => setSure("lock")} data-testid="signup-lock-button">Lock these {d.free.length} free accounts</Button>)}
+              {d.locked_by_this > 0 && (sure === "unlock"
+                ? <Button variant="secondary" loading={busy === "unlock"} onClick={() => act("unlock")} data-testid="signup-unlock-confirm">Yes, unlock {d.locked_by_this} accounts</Button>
+                : <Button variant="secondary" onClick={() => setSure("unlock")} data-testid="signup-unlock-button">Unlock this day</Button>)}
+              {sure && <Button variant="small" onClick={() => setSure("")}>Cancel</Button>}
+            </div>
+          </>
+        )}
+        {msg && <p className="text-sm font-semibold text-bz-gold" role="status">{msg}</p>}
+        {err && <p className="text-sm text-bz-miss" role="alert">{err}</p>}
+      </div>
+    </Sheet>
+  );
+}
+
 export default function Users({ initialQ = "" }) {
   const [q, setQ] = useState(initialQ);
   const [term, setTerm] = useState(initialQ);
   const [plan, setPlan] = useState("");
   const [page, setPage] = useState(1);
   const [sel, setSel] = useState(null);
+  const [lockOpen, setLockOpen] = useState(false);
   const [pageSize, setPageSize] = useState(0);
   useEffect(() => { const t = setTimeout(() => { setTerm(q.trim()); setPage(1); }, 300); return () => clearTimeout(t); }, [q]);
   const list = useAdmin("users", { q: term || undefined, plan: plan || undefined, page });
@@ -189,6 +265,13 @@ export default function Users({ initialQ = "" }) {
         <a href={`${API_BASE}/admin/users/report.csv`} className="shrink-0 inline-flex items-center justify-center gap-2 min-h-[48px] px-5 rounded-bzbtn bg-bz-gold text-bz-on-accent font-bold text-[14.5px]" data-testid="admin-members-report">
           <Download className="w-4 h-4" aria-hidden /> Download members report (CSV)
         </a>
+      </Card>
+      <Card className="flex flex-col sm:flex-row sm:items-center gap-3 justify-between">
+        <div>
+          <p className="font-bold text-[15px]">Lock sign-ups from one day</p>
+          <p className="text-[13px] text-bz-muted">Lock every free account that signed up on a chosen day. Preview the list first; you can unlock the day later.</p>
+        </div>
+        <Button variant="secondary" className="shrink-0" onClick={() => setLockOpen(true)} data-testid="admin-signup-lock-open">Lock sign-ups…</Button>
       </Card>
       <div className="flex flex-col sm:flex-row gap-2">
         <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search phone or name" className="sm:max-w-sm" data-testid="admin-user-search" />
@@ -220,6 +303,7 @@ export default function Users({ initialQ = "" }) {
         )}
       </AdminLoadable>
       {sel && <Detail id={sel} onClose={() => setSel(null)} />}
+      {lockOpen && <SignupLock onClose={() => setLockOpen(false)} />}
     </div>
   );
 }

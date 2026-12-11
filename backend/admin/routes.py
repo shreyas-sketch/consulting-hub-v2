@@ -347,6 +347,69 @@ async def _user(user_id: str) -> dict:
     return u
 
 
+# ------------------------------------------------------------ bulk lock by sign-up day ----
+# Locks (status "revoked": no login, signed out on the next request) every FREE member who signed up on one IST day.
+# Paid members, admins and coaches are never touched. Each locked account is tagged with the day (lock_batch), so
+# Unlock reverses exactly this action and never reopens an account the team revoked by hand.
+class SignupLockIn(BaseModel):
+    date: date
+    ids: list[str] = Field(default_factory=list, max_length=20000)
+
+
+def _ist_day(day: date) -> tuple[datetime, datetime]:
+    start = datetime(day.year, day.month, day.day, tzinfo=IST).astimezone(timezone.utc)
+    return start, start + timedelta(days=1)
+
+
+async def _signup_day(day: date) -> dict:
+    d = db()
+    start, end = _ist_day(day)
+    free, paid, locked = [], 0, 0
+    async for u in d.users.find({"created_at": {"$gte": start, "$lt": end}}).sort("created_at", 1):
+        if (u.get("role") or "user") != "user":
+            continue
+        if (u.get("status") or "active") == "revoked":
+            locked += 1
+            continue
+        if (await plans.effective_plan(d, u))["plan"] != "free":
+            paid += 1
+            continue
+        free.append({"id": str(u["_id"]), "name": u.get("name"), "phone": u.get("phone"), "email": u.get("email"),
+                     "created_at": iso(u.get("created_at"))})
+    batch = await d.users.count_documents({"lock_batch": day.isoformat(), "status": "revoked"})
+    return {"date": day.isoformat(), "free": free, "paid_skipped": paid, "already_locked": locked, "locked_by_this": batch}
+
+
+@router.get("/users/signup-lock")
+async def signup_lock_preview(day: date = Query(..., alias="date"), _: dict = Admin):
+    return await _signup_day(day)
+
+
+@router.post("/users/signup-lock")
+async def signup_lock(body: SignupLockIn, admin: dict = Admin):
+    """Locks the free members the admin saw in the preview (ids), re-checked now: anyone who paid since is skipped."""
+    now_free = {r["id"] for r in (await _signup_day(body.date))["free"]}
+    ids = [oid(i) for i in body.ids if i in now_free and i != str(admin["_id"])]
+    ids = [i for i in ids if i]
+    if not ids:
+        raise BadRequest("No free members from that day to lock.", code="none")
+    r = await db().users.update_many({"_id": {"$in": ids}, "status": {"$ne": "revoked"}},
+                                     {"$set": {"status": "revoked", "lock_batch": body.date.isoformat(), "locked_at": utcnow(),
+                                               "locked_by": str(admin["_id"])}})
+    await events.track(db(), "admin_signup_lock", user_id=str(admin["_id"]), props={"date": body.date.isoformat(),
+                                                                                     "locked": r.modified_count})
+    return {"locked": r.modified_count, **(await _signup_day(body.date))}
+
+
+@router.post("/users/signup-unlock")
+async def signup_unlock(body: SignupLockIn, admin: dict = Admin):
+    r = await db().users.update_many({"lock_batch": body.date.isoformat(), "status": "revoked"},
+                                     {"$set": {"status": "active"}, "$unset": {"lock_batch": "", "locked_at": "", "locked_by": ""}})
+    await events.track(db(), "admin_signup_unlock", user_id=str(admin["_id"]), props={"date": body.date.isoformat(),
+                                                                                       "unlocked": r.modified_count})
+    return {"unlocked": r.modified_count, **(await _signup_day(body.date))}
+
+
 @router.get("/users/{user_id}")
 async def user_detail(user_id: str, _: dict = Admin):
     u = await _user(user_id)
