@@ -323,3 +323,19 @@ def test_brief_news_again_only_for_your_own_brief(app):
     with TestClient(app) as other:
         qa_login(other, plan="member", phone="+919811100202")
         assert other.post(f"/api/briefs/{bid}/news").status_code == 404
+
+
+def test_free_account_gets_a_second_niche_try(seeded_client):
+    c = seeded_client
+    qa_login(c, plan="free", phone="9811100555")
+    body = {"experiences": ["Retail store operations"], "enjoy": [0], "industry": "Retail", "years": 18}
+    first = c.post("/api/start/snapshot", json=body)
+    assert first.status_code == 200
+    lim = c.get("/api/me/plan").json()["limits"]["start"]
+    assert lim == {"used": 1, "limit": 2, "once": True}
+    second = c.post("/api/start/snapshot", json={**body, "experiences": ["Training store managers"]})
+    assert second.status_code == 200 and second.json()["id"] != first.json()["id"]
+    assert c.post(f"/api/start/snapshot/{second.json()['id']}/choose", json={"index": 0}).status_code == 200
+    assert c.get("/api/start").json()["snapshot"]["id"] == second.json()["id"]
+    third = c.post("/api/start/snapshot", json=body)
+    assert third.status_code in (402, 429) and c.get("/api/me/plan").json()["limits"]["start"]["used"] == 2

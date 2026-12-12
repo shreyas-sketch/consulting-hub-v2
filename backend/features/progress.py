@@ -68,7 +68,7 @@ async def build_stats(d, user: dict, now=None) -> dict:
     now = as_utc(now or utcnow())
     uid = str(user["_id"])
     start, prev_start = now - timedelta(days=WINDOW_DAYS), now - timedelta(days=2 * WINDOW_DAYS)
-    win = {"$gte": start, "$lt": now}
+    win = {"$gte": start, "$lte": now}         # lte: the store keeps milliseconds, so "made just now" can equal now
     prev = {"$gte": prev_start, "$lt": start}
 
     rd = [r async for r in d.readiness.find({"user_id": uid, "at": {"$lt": now}}).sort("at", -1).limit(2)]

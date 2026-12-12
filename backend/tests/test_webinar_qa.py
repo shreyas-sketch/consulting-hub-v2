@@ -139,9 +139,10 @@ def test_snapshot_three_options_scored_and_sorted(client, captured_prompts):
     assert "1. Plant operations (enjoys this)" in p and "Lean Lean" in p and "(enjoys this)" not in p.split("\n2.")[1]
 
 
-def test_snapshot_free_once_and_choose_rules(client):
+def test_snapshot_free_twice_and_choose_rules(client):
     qa_login(client, plan="free")
-    s = client.post("/api/start/snapshot", json=SNAP).json()
+    assert client.post("/api/start/snapshot", json=SNAP).status_code == 200       # the first try
+    s = client.post("/api/start/snapshot", json=SNAP).json()                       # the second try
     assert client.post("/api/start/snapshot", json=SNAP).status_code == 402
     assert client.post(f"/api/start/snapshot/{s['id']}/choose", json={"index": 2}).json()["chosen"] == 2
     assert client.post(f"/api/start/snapshot/{s['id']}/choose", json={"index": 3}).status_code == 422
