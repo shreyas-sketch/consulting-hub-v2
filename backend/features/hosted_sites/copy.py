@@ -57,7 +57,7 @@ HOME_TASK = """Return this JSON object:
  "strip": "short sticky-bar headline",
  "strip_sub": "short reassurance",
  "meta_description": "one sentence, under 155 characters, for search engines",
- "home": [6 to 8 sections: hero first, then compare, for, dark (the method), steps, gains or principles (testimonials only if real quotes were given), faq, cta last]}
+ "home": [8 to 10 sections: hero first, then story (a short About section: eyebrow "About", headline, lede, paragraphs[2-3], credentials only if real), compare, for, dark (the method), steps, gains or principles, testimonials (ONLY when the PROOF material contains client quotes: copy each quote word for word with the name and role exactly as given; never write a quote yourself), faq (3-6 questions a client asks before hiring this consultant), cta last]}
 
 INDUSTRY LIST (key = industry):
 """ + si.prompt_list()
@@ -143,6 +143,87 @@ def valid_sections(xs, first: str) -> list:
     return scrub(out)
 
 
+_WORD = re.compile(r"[a-z0-9₹]+")
+
+
+def _tokens(t: str) -> list:
+    return [w for w in _WORD.findall(str(t or "").lower()) if len(w) > 2 or w.isdigit()]
+
+
+def _pairs(words: list) -> set:
+    return set(zip(words, words[1:]))
+
+
+def _backed_quote(item: dict, given: set, given_pairs: set, material_low: str) -> Optional[dict]:
+    """A testimonial stays only if it follows the member's own wording (word pairs, so a quote stitched together from
+    their vocabulary doesn't pass); a name the member never wrote is not shown, nor a role they never gave."""
+    quote = _tokens(item.get("quote"))
+    pairs = _pairs(quote)
+    if len(quote) < 3 or len(pairs & given_pairs) / len(pairs) < 0.75:
+        return None
+    out = dict(item)
+    if (out.get("name") or "").strip().lower() not in material_low:
+        out["name"] = "A client"
+    role = _tokens(out.get("role"))
+    if role and sum(w in given for w in role) / len(role) < 0.6:
+        out.pop("role", None)
+    return out
+
+
+def home_sections(home: list, rest: dict, material: str) -> list:
+    """The home page always carries an About section and an FAQ, plus testimonials when the member gave real quotes.
+    A section the writer left out is borrowed from the About or Services page; a quote the member never gave is
+    dropped, and testimonials go with it when none is left."""
+    words = _tokens(material)
+    given, given_pairs, low = set(words), _pairs(words), material.lower()
+    out, seen = [], set()
+    for s in home:
+        kind = str(s.get("type") or "").lower()
+        if kind in ("story", "testimonials", "faq") and kind in seen:
+            continue
+        if kind == "testimonials":
+            items = [q for q in (_backed_quote(i, given, given_pairs, low) for i in s.get("items") or [] if isinstance(i, dict)) if q]
+            if not items:
+                continue
+            s = {**s, "items": items}
+        seen.add(kind)
+        out.append(s)
+
+    def borrowed(page: str, kind: str) -> Optional[dict]:
+        return next((dict(s) for s in rest.get(page) or [] if str(s.get("type") or "").lower() == kind), None)
+
+    if "story" not in seen and (story := borrowed("about", "story")):
+        story["paragraphs"] = (story.get("paragraphs") or [])[:3]
+        out.insert(1, story)
+    if "faq" not in seen and (faq := borrowed("services", "faq")):
+        at = len(out) - 1 if out and str(out[-1].get("type") or "").lower() == "cta" else len(out)
+        out.insert(at, faq)
+    return out
+
+
+# Shown only in the member's own preview, so they see where testimonials sit in their template and how the page
+# feels with them. Never on the public site: visitors would read it as real clients' words.
+SAMPLE_TESTIMONIALS = {
+    "type": "testimonials", "sample": True, "eyebrow": "Sample section",
+    "headline": "What clients say",
+    "lede": "Only you see this. Add client quotes in Results and proof, rebuild, and they replace these samples on your live site.",
+    "items": [{"quote": "Your client's words about the work you did together appear here.", "name": "Client name", "role": "Role, company"},
+              {"quote": "A second quote, ideally from a different kind of client.", "name": "Client name", "role": "Role, company"},
+              {"quote": "A short line on the result they got from working with you.", "name": "Client name", "role": "Role, company"}]}
+
+
+def has_testimonials(home: list) -> bool:
+    return any(str(s.get("type") or "").lower() == "testimonials" for s in home or [])
+
+
+def with_sample_testimonials(home: list) -> list:
+    """The home page as its owner previews it: the sample testimonials go in when there are no real ones."""
+    if has_testimonials(home):
+        return home
+    at = next((i for i, s in enumerate(home) if str(s.get("type") or "").lower() in ("faq", "cta")), len(home))
+    return home[:at] + [dict(SAMPLE_TESTIMONIALS)] + home[at:]
+
+
 def brief(user: dict, a: dict, niche: Optional[str]) -> str:
     parts = [f"CONSULTANT NAME (shown on the site): {a.get('display_name') or user.get('name') or ''}"]
     if niche and a.get("use_niche", True):
@@ -195,9 +276,27 @@ def _who(material: str) -> str:
     return (_sentences(what) or ["Independent consulting for growing Indian businesses."])[0]
 
 
+_QUOTE = re.compile(r'["\u201c]([^"\u201c\u201d]{12,400})["\u201d]\s*(?:[-\u2013\u2014]\s*)?([^\n"\u201c]*)')
+
+
+def _quotes(proof: str) -> list:
+    """Client quotes in the member's proof: "quote" - Name, Role."""
+    out = []
+    for q, who in _QUOTE.findall(proof or ""):
+        name, _, role = (who.strip(" .,") or "A client").partition(",")
+        out.append({"quote": q.strip(), "name": name.strip(), "role": role.strip()})
+    return out[:4]
+
+
 def fake_home(material: str) -> dict:
     name, who = _name(material), _who(material)
     first = name.split()[0]
+    background = _sentences(_field(material, "BACKGROUND AND CREDENTIALS"))
+    quotes = _quotes(_field(material, "PROOF: RESULTS, CLIENT QUOTES, NUMBERS"))
+    story = {"type": "story", "eyebrow": "About", "headline": f"Why {first} does this work", "lede": who,
+             "paragraphs": (background + [who])[:3]}
+    testimonials = ([{"type": "testimonials", "eyebrow": "In their words", "headline": "What clients say", "items": quotes}]
+                    if quotes else [])
     return {
         "industry": _guess_industry(material), "niche": _words(who, 18), "mood": "calm",
         "tagline": _words(who, 8)[:58], "cta_label": "Book a call", "footer_line": who,
@@ -206,6 +305,7 @@ def fake_home(material: str) -> dict:
         "home": [
             {"type": "hero", "eyebrow": "Independent consultant", "headline": f"[[{_words(who, 6)}]]", "sub": who,
              "assure": ["You work with me directly", "Plain-English advice", "Work alongside your team"]},
+            story,
             {"type": "compare", "eyebrow": "Why it matters", "headline": "Where things stand, and where they could be",
              "lede": "The gap most owners feel but rarely have time to close.",
              "before": {"title": "Today", "items": ["Decisions wait on the owner", "Numbers arrive late", "Effort without a clear plan"]},
@@ -225,6 +325,7 @@ def fake_home(material: str) -> dict:
                        {"title": "A plan you agree", "text": "We fix the priorities and begin."}]},
             {"type": "gains", "eyebrow": "What you get", "headline": "What working together gives you",
              "items": ["A plan in plain English", "Senior attention on your problem", "Changes your team owns", "Regular reviews"]},
+            *testimonials,
             {"type": "faq", "headline": "Questions owners ask",
              "items": [{"q": "How do we begin?", "a": "With a short conversation about your situation."},
                        {"q": "Do you work with our team?", "a": "Yes. The work is done with the people who run it."},

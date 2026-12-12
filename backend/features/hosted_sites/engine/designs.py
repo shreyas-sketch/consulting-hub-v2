@@ -35,15 +35,16 @@ KITS = [
     ("Industrial", "Barlow Condensed", "Barlow", "family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600", 700, ".01em", 1.08, "uppercase", "0px", "4px", 4, "P{border-radius:0}"),
 ]
 
+# "story" is the home page's About section: third after the hero, so it never sits right under the hero's photo.
 FLOWS = [
-    ["compare", "for", "dark", "steps", "gains", "testimonials", "principles"],
-    ["for", "compare", "steps", "dark", "testimonials", "principles", "gains"],
-    ["dark", "compare", "steps", "for", "gains", "testimonials", "principles"],
-    ["compare", "steps", "for", "testimonials", "principles", "dark", "gains"],
-    ["steps", "for", "compare", "gains", "dark", "testimonials", "principles"],
-    ["for", "steps", "testimonials", "compare", "dark", "gains", "principles"],
-    ["compare", "dark", "for", "gains", "steps", "principles", "testimonials"],
-    ["steps", "compare", "dark", "for", "testimonials", "gains", "principles"],
+    ["compare", "for", "story", "dark", "steps", "gains", "testimonials", "principles"],
+    ["for", "compare", "story", "steps", "dark", "testimonials", "principles", "gains"],
+    ["dark", "compare", "story", "steps", "for", "gains", "testimonials", "principles"],
+    ["compare", "steps", "story", "for", "testimonials", "principles", "dark", "gains"],
+    ["steps", "for", "story", "compare", "gains", "dark", "testimonials", "principles"],
+    ["for", "steps", "story", "testimonials", "compare", "dark", "gains", "principles"],
+    ["compare", "dark", "story", "for", "gains", "steps", "principles", "testimonials"],
+    ["steps", "compare", "story", "dark", "for", "testimonials", "gains", "principles"],
 ]
 
 _DIMS = {"compare": (12, 5, 1), "for": (14, 5, 0), "principles": (14, 5, 3), "dark": (14, 5, 7), "steps": (12, 7, 2), "gains": (12, 5, 4),

@@ -11,6 +11,7 @@ L2 Mentorship adds up to 14 extra pages and paste-ready Employz.ai code for thei
 Member (login):   GET /my-website · GET /my-website/slug-available · POST /my-website/build
                   POST|DELETE /my-website/asset/{photo|logo} · POST /my-website/visibility · POST /my-website/colours
                   POST /my-website/pages · DELETE /my-website/pages/{key} · GET /my-website/employz · GET /my-website/enquiries
+                  GET /my-website/preview/{page} (the owner's preview: sample testimonials until real ones exist)
 Public:           GET /i/{slug}[/{page}] (the site itself) · GET /api/public/sites/{slug}/page/{page}
                   GET /api/public/site-assets/{site_id}/{kind} · POST /api/public/sites/{slug}/enquiry
 It replaces the older Website Builder (features/website.py) in the menu; that one still serves its /s/<name> sites.
@@ -327,6 +328,16 @@ async def _public_page(slug: str, page: str) -> HTMLResponse:
     if not site or not site.get("online") or not site.get("pages") or not site.get("template") or page not in S.all_pages(site):
         return HTMLResponse(S.NOT_FOUND, status_code=404)
     return HTMLResponse(S.render_site_page(site, page), headers={"Cache-Control": "no-cache"})
+
+
+@router.get("/my-website/preview/{page}", response_class=HTMLResponse)
+async def preview_page(page: str, user: dict = Depends(user_dep())):
+    """The member's own site as the builder previews it: like the public page, plus sample testimonials on the home
+    page until real ones exist. Shown whether or not the site is online, since only its owner sees it."""
+    site = await _mine(user)
+    if not site or not site.get("pages") or not site.get("template") or page not in S.all_pages(site):
+        return HTMLResponse(S.NOT_FOUND, status_code=404)
+    return HTMLResponse(S.render_site_page(site, page, preview=True), headers={"Cache-Control": "no-store"})
 
 
 @public_router.get("/i/{slug}", response_class=HTMLResponse, include_in_schema=False)
