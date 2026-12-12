@@ -133,7 +133,7 @@ def _lim(member: Optional[int], l1: Optional[int], l2: Optional[int], free: Opti
 LIMITS: dict[str, dict[str, Optional[int]]] = {
     # webinar tools
     "readiness": _lim(1, 1, 1, free=1),
-    "start": _lim(5, 10, 10, free=1),
+    "start": _lim(5, 10, 10, free=2),           # free: a second try at the niche (event day)
     "goal": _lim(None, None, None, free=1),
     "case": _lim(8, 12, 12, free=1),
     "brief": _lim(4, 8, 8, free=1),
