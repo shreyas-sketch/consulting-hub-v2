@@ -13,6 +13,13 @@ TEXT = {"source": "text", "title": "Cutting wastage at Sharma Fresh Mart", "audi
 VENDOR_WORDS = ("gamma", "anthropic", "claude", "openai", "gpt-", "sonnet", "haiku")
 
 
+@pytest.fixture(autouse=True)
+def _all_sources_open(monkeypatch):
+    """These tests cover the sources closed for now (notes, case, brief): they still work for decks made before."""
+    from features import decks
+    monkeypatch.setattr(decks, "OPEN_SOURCES", ("text", "case", "brief", "framework"))
+
+
 def _used(c, meter="presentation"):
     return c.get("/api/me/plan").json()["limits"][meter]["used"]
 
@@ -58,7 +65,7 @@ def test_text_deck_makes_pptx_and_pdf(seeded_client):
     qa_login(c, plan="member")
     opts = c.get("/api/decks/options").json()
     assert [t["key"] for t in opts["themes"]] == ["dark", "light"] and len(opts["tones"]) == 5
-    assert opts["slides"] == {"min": 6, "max": 14, "default": 8} and opts["limits"]["bullet"] == 120
+    assert opts["slides"] == {"min": 6, "max": 14, "default": 12} and opts["limits"]["bullet"] == 120
     r = c.post("/api/decks", json=TEXT)
     assert r.status_code == 200, r.text
     d = r.json()

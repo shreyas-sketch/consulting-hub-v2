@@ -132,8 +132,10 @@ SPEC: dict[str, dict] = {
     "chart": {**_HEAD, "chart": ("enum", ("column", "bar", "line", "donut"), False), "unit": ("text", "unit", False),
               "points": ("objs", {"label": ("text", "chart_label", True), "value": ("num", True)}, True, 2, 8),
               "highlight": ("index", 8, False), "note": ("text", "chart_note", False)},
-    "diagram": {**_HEAD, "style": ("enum", ("timeline", "funnel", "cycle", "pyramid"), False),
-                "items": ("objs", {"title": ("text", "diag_title", True), "text": ("text", "diag_text", False)}, True, 3, 6),
+    # "venn": the Market-Fit Venn's three circles (Presentation Builder framework decks); "ok" marks a circle that holds
+    "diagram": {**_HEAD, "style": ("enum", ("timeline", "funnel", "cycle", "pyramid", "venn"), False),
+                "items": ("objs", {"title": ("text", "diag_title", True), "text": ("text", "diag_text", False),
+                                   "ok": ("enum", ("", "yes", "no"), False)}, True, 3, 6),
                 "center": ("text", "center", False)},
 }
 LAYOUTS = tuple(SPEC)
@@ -1198,9 +1200,11 @@ def _chart(s: dict, th: dict, items: list, ctx: dict) -> None:
 
 
 def _diagram(s: dict, th: dict, items: list, ctx: dict) -> None:
-    """Timeline, funnel, cycle or pyramid. Shapes on the left (or across, for a timeline), the words beside them."""
+    """Timeline, funnel, cycle, pyramid or venn. Shapes on the left (or across, for a timeline), the words beside them."""
     top = _headline(items, s, th)
     its, style = s["items"], s.get("style") or "timeline"
+    if style == "venn":
+        its = its[:3]
     n = len(its)
     if style == "timeline":
         ly = top + (BODY_BOTTOM - top) / 2
@@ -1252,6 +1256,10 @@ def _diagram(s: dict, th: dict, items: list, ctx: dict) -> None:
             if x_h:
                 xbs[i].h = x_h
                 items.append(text_item(xbs[i], tx, ty + tsize * 1.2 + 4.0, font="regular", size=xsize, lh=1.3, color=th["muted"]))
+
+    if style == "venn":
+        _venn(items, s, its, top, th, side_text)
+        return
 
     if style in ("funnel", "pyramid"):
         sw_, sx = 380.0, MX
@@ -1320,6 +1328,37 @@ def _diagram(s: dict, th: dict, items: list, ctx: dict) -> None:
     tx0 = cx + r + 56.0
     row_h = body_h / n
     side_text([top + row_h * (i + 0.5) for i in range(n)], row_h, tx0, W - MX - tx0, numbered=True)
+
+
+def _venn(items: list, s: dict, its: list, top: float, th: dict, side_text) -> None:
+    """Three overlapping circles (the Market-Fit Venn): a circle that holds is drawn in gold, one that fails in grey.
+    Each circle's name and verdict sit in its own lobe, the overall verdict in the middle, the reasons on the right."""
+    body_h = BODY_BOTTOM - top
+    d = min((body_h - 12.0) / 1.56, 210.0)
+    r = d / 2
+    a = (MX + r + 4.0, top + 6.0 + r)
+    centres = [a, (a[0] + 0.62 * d, a[1]), (a[0] + 0.31 * d, a[1] + 0.54 * d)]
+    lobes = [(-0.2 * d, -0.1 * d), (0.2 * d, -0.1 * d), (0.0, 0.25 * d)]
+    for (cx, cy), it in zip(centres, its):
+        ok = it.get("ok") != "no"
+        items.append(oval(cx - r, cy - r, d, d, stroke=th["gold"] if ok else th["muted"], sw=2.5 if ok else 1.25))
+    for (cx, cy), (dx, dy), it in zip(centres, lobes, its):
+        ok = it.get("ok") != "no"
+        name = it["title"].split(":")[0].strip()
+        lx, ly, lw = cx + dx - 0.22 * d, cy + dy - 18.0, 0.44 * d
+        _label(items, name, lx, ly, lw, 20.0, color=th["ink"], size_max=15.0, size_min=9.0, font="bold")
+        if it.get("ok"):
+            _label(items, "Works" if ok else "Fails", lx, ly + 20.0, lw, 16.0, color=th["gold_text"] if ok else th["muted"],
+                   size_max=11.0, size_min=8.0, font="semibold")
+    if s.get("center"):
+        gx = sum(c[0] for c in centres[:len(its)]) / len(its)
+        gy = sum(c[1] for c in centres[:len(its)]) / len(its)
+        held = all(it.get("ok") != "no" for it in its)
+        _label(items, s["center"], gx - 0.16 * d, gy - 9.0, 0.32 * d, 18.0, color=th["gold_text"] if held else th["muted"],
+               size_max=11.0, size_min=7.5, font="extrabold")
+    tx0 = centres[1][0] + r + 40.0
+    row_h = body_h / len(its)
+    side_text([top + row_h * (i + 0.5) for i in range(len(its))], row_h, tx0, W - MX - tx0)
 
 
 DRAW = {"title": _cover, "agenda": _agenda, "section": _section, "bullets": _bullets, "two_column": _two_column,

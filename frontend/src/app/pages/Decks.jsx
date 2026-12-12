@@ -1,5 +1,6 @@
-// /app/decks and /app/decks/:id — Presentation Builder: build a client deck from your notes, a case you solved or a
-// Meeting Brief. The AI writes the slides; the hub draws them (preview here, PowerPoint and PDF to download). Change any
+// /app/decks and /app/decks/:id — Presentation Builder: for now, a client proposal deck for one of the three frameworks
+// in Cases (picked from a dropdown), built on the member's proposal, else their saved answers, else Akshat's worked case.
+// The AI lays it out as slides; the framework's own picture is drawn from those answers; the hub draws everything (preview here, PowerPoint and PDF to download). Change any
 // slide's text, switch Dark / Light and present full screen, all free; only making a new deck uses the plan.
 import { useCallback, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
@@ -9,15 +10,21 @@ import { API_BASE, api, apiError } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
 import { ago, hdate } from "@/lib/format";
 import { BackLink, Gate, UsageLine } from "../components/common";
-import { AiFrame, Button, Card, Empty, ErrorLine, Field, Input, Label, LinkButton, Loadable, Note, PageHeader, RowLink, Segmented, Select, Textarea, Thinking } from "../components/ui";
+import { AiFrame, Button, Card, Empty, ErrorLine, Field, Input, Label, LinkButton, Loadable, Note, PageHeader, RowLink, Segmented, Select, Thinking } from "../components/ui";
 import { SlideCanvas, slideLabel } from "../components/decks/SlideCanvas";
 import Present from "../components/decks/Present";
 import SlideEditor, { layoutName } from "../components/decks/SlideEditor";
 
 const HEADER = <PageHeader kicker="Presentation Builder" ai title="Turn your work into" accent="a client deck."
-  sub="Start from your notes, a case you solved or a Meeting Brief. You get slides to present here, plus PowerPoint and PDF files." />;
+  sub="Pick one of the three frameworks from Cases and get a visual client proposal deck. You get slides to present here, plus PowerPoint and PDF files." />;
 const ORIGIN = API_BASE.replace(/\/api$/, "");
-const SOURCE_LABEL = { text: "My notes", case: "A case I solved", brief: "A Meeting Brief" };
+const SOURCE_LABEL = { text: "My notes", case: "A case I solved", brief: "A Meeting Brief", framework: "A framework proposal" };
+const CASE_LABEL = { workshop: "Akshat's case", own: "My own client" };
+const BASIS_LINE = {
+  proposal: (c) => `Built on your proposal for ${c.client}${c.at ? `, made ${hdate(c.at)}` : ""}.`,
+  answers: (c) => `Built on your saved answers for ${c.client}. You haven't made the proposal yet; the deck writes the proposal's story from your answers.`,
+  akshat: (c) => `You haven't worked through this framework yet, so the deck is built on Akshat's case (${c.client}) and his reading of it. Work through it in Cases to make it yours.`,
+};
 const LOOK_LABEL = { dark: "Dark", light: "Light" };
 const DL_CLS = "inline-flex items-center justify-center gap-2 rounded-bzbtn min-h-[52px] px-5 py-3 border border-bz-rule text-bz-ink font-bold text-[15px] hover:border-bz-gold";
 
@@ -168,23 +175,29 @@ function DeckHome() {
   const opts = useQuery({ queryKey: ["deck-options"], queryFn: async () => (await api.get("/decks/options")).data, staleTime: Infinity });
   const src = useQuery({ queryKey: ["deck-sources"], queryFn: async () => (await api.get("/decks/sources")).data });
   const list = useQuery({ queryKey: ["decks"], queryFn: async () => (await api.get("/decks")).data });
-  const [f, setF] = useState({ source: "text", id: "", title: "", audience: "", notes: "", slides: 8, tone: "clear", theme: "dark" });
+  const [f, setF] = useState({ id: "", case: "workshop", audience: "", slides: 12, tone: "clear", theme: "dark" });
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const set = (k) => (v) => setF((x) => ({ ...x, [k]: v }));
   const usage = plan?.limits?.presentation;
   const canRun = !usage || usage.limit == null || usage.used < usage.limit;
-  const answers = src.data?.answers || [];
-  const briefs = src.data?.briefs || [];
+  const frameworks = src.data?.frameworks || [];
+  const fw = frameworks.find((x) => x.key === f.id);
+  const choices = fw?.choices || [];
+  const chosen = choices.find((c) => c.case === f.case) || choices[0];
+
+  const pickFramework = (key) => {
+    const cs = frameworks.find((x) => x.key === key)?.choices || [];
+    setF((x) => ({ ...x, id: key, case: cs.some((c) => c.case === x.case) ? x.case : (cs[0]?.case || "workshop") }));
+    setErr("");
+  };
 
   const run = async (e) => {
     e.preventDefault();
-    if (f.source === "text" && f.title.trim().length < 3) { setErr("Give your deck a title."); return; }
-    if (f.source === "text" && f.notes.trim().length < 20) { setErr("Add your notes: a few lines on what the deck should say."); return; }
-    if (f.source !== "text" && !f.id) { setErr(f.source === "case" ? "Pick a case you solved." : "Pick a Meeting Brief."); return; }
+    if (!f.id) { setErr("Pick a framework."); return; }
     setErr(""); setBusy(true);
     try {
-      const body = { ...f, id: f.source === "text" ? null : f.id, slides: Number(f.slides) };
+      const body = { source: "framework", id: f.id, case: chosen.case, audience: f.audience, slides: Number(f.slides), tone: f.tone, theme: f.theme };
       const { data } = await api.post("/decks", body, { timeout: 180000 });
       qc.setQueryData(["deck", data.id], data); qc.invalidateQueries({ queryKey: ["decks"] }); refreshMe();
       nav(`/app/decks/${data.id}`);
@@ -202,42 +215,39 @@ function DeckHome() {
       ) : (
         <Card>
           <form onSubmit={run} noValidate className="space-y-5">
-            <div>
-              <Label tone="muted">Build it from</Label>
-              <Segmented label="Build it from" value={f.source} onChange={(v) => { setF((x) => ({ ...x, source: v, id: "" })); setErr(""); }} testid="deck-source"
-                options={[{ value: "text", label: "My notes" }, { value: "case", label: "A case I solved" }, { value: "brief", label: "A Meeting Brief" }]} />
-            </div>
-            {f.source === "text" && (
-              <>
-                <Field label="Deck title"><Input value={f.title} onChange={(e) => set("title")(e.target.value)} maxLength={120} placeholder="e.g. Cutting wastage at Sharma Fresh Mart" data-testid="deck-title" /></Field>
-                <Field label="Who it's for (optional)"><Input value={f.audience} onChange={(e) => set("audience")(e.target.value)} maxLength={160} placeholder="e.g. The owner and the store managers" data-testid="deck-audience" /></Field>
-                <Field label="Your notes" hint="Write what the deck should say: the problem, what you found, what you recommend. Put in your own numbers; nothing is made up.">
-                  <Textarea value={f.notes} onChange={(e) => set("notes")(e.target.value)} maxLength={6000} className="min-h-[160px]" data-testid="deck-notes" />
-                </Field>
-              </>
-            )}
-            {f.source === "case" && (answers.length ? (
-              <>
-                <Field label="Your case answer" hint="The deck follows the six steps of the Strategic Thinking Framework, using the case, your answer and the model answer.">
-                  <Select value={f.id} onChange={(e) => set("id")(e.target.value)} data-testid="deck-pick">
-                    <option value="">Pick a case</option>
-                    {answers.map((a) => <option key={a.id} value={a.id}>{a.company}: {a.title} · {a.overall}/10 · {hdate(a.at)}</option>)}
-                  </Select>
-                </Field>
-                <Field label="Who it's for (optional)"><Input value={f.audience} onChange={(e) => set("audience")(e.target.value)} maxLength={160} placeholder="The company's owner and leadership team" data-testid="deck-audience" /></Field>
-              </>
-            ) : <Note>Solve a case first, then turn your answer into a deck. <Link to="/app/cases" className="text-bz-gold font-bold">Go to cases</Link></Note>)}
-            {f.source === "brief" && (briefs.length ? (
-              <>
-                <Field label="Your Meeting Brief" hint="A short deck for your first meeting with this company.">
-                  <Select value={f.id} onChange={(e) => set("id")(e.target.value)} data-testid="deck-pick">
-                    <option value="">Pick a brief</option>
-                    {briefs.map((b) => <option key={b.id} value={b.id}>{b.company} · {hdate(b.at)}</option>)}
-                  </Select>
-                </Field>
-                <Field label="Who it's for (optional)"><Input value={f.audience} onChange={(e) => set("audience")(e.target.value)} maxLength={160} placeholder="e.g. Head of Operations" data-testid="deck-audience" /></Field>
-              </>
-            ) : <Note>Make a Meeting Brief first. <Link to="/app/brief" className="text-bz-gold font-bold">Go to Meeting Brief</Link></Note>)}
+            <Loadable q={src} what="the frameworks" lines={2}>
+              {() => (
+                <div className="space-y-4">
+                  <Field label="Framework" hint="The deck is a client proposal, slide by slide, with the framework itself drawn as a picture.">
+                    <Select value={f.id} onChange={(e) => pickFramework(e.target.value)} data-testid="deck-framework">
+                      <option value="">Pick a framework</option>
+                      {frameworks.map((x) => (
+                        <option key={x.key} value={x.key}>{x.name} · {x.short}</option>
+                      ))}
+                    </Select>
+                  </Field>
+                  {choices.length > 1 && (
+                    <div>
+                      <Label tone="muted">Which case</Label>
+                      <Segmented label="Which case" value={chosen.case} onChange={(v) => setF((x) => ({ ...x, case: v }))} testid="deck-case"
+                        options={choices.map((c) => ({ value: c.case, label: CASE_LABEL[c.case] }))} />
+                    </div>
+                  )}
+                  {chosen && (
+                    <Note className="!text-[14px]" data-testid="deck-basis-line">
+                      {BASIS_LINE[chosen.basis](chosen)}
+                      {chosen.stale && " You changed your answers after making it: make the proposal again in Cases for a deck that matches."}
+                      {chosen.basis !== "proposal" && <> <Link to="/app/cases" className="text-bz-gold font-bold">Go to Cases</Link></>}
+                    </Note>
+                  )}
+                  {chosen && (
+                    <Field label="Who it's for (optional)">
+                      <Input value={f.audience} onChange={(e) => set("audience")(e.target.value)} maxLength={160} placeholder="The client's owner and leadership team" data-testid="deck-audience" />
+                    </Field>
+                  )}
+                </div>
+              )}
+            </Loadable>
 
             <Loadable q={opts} what="the deck options" lines={2}>
               {(o) => (
@@ -260,7 +270,7 @@ function DeckHome() {
               )}
             </Loadable>
             <ErrorLine>{err}</ErrorLine>
-            <Button type="submit" variant="ai" className="w-full" disabled={!canRun} data-testid="deck-run">Make my deck</Button>
+            <Button type="submit" variant="ai" className="w-full" disabled={!canRun || !chosen} data-testid="deck-run">Make my deck</Button>
             <UsageLine usage={usage} what="decks" className="text-center" />
           </form>
         </Card>

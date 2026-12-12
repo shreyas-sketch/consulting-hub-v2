@@ -106,7 +106,7 @@ export function fieldsFor(s) {
         add(["items", i, "title"], `Part ${i + 1}`, "diag_title");
         add(["items", i, "text"], `Part ${i + 1} detail`, "diag_text", true);
       });
-      if (s.style === "cycle") add(["center"], "Words in the middle", "center");
+      if (s.style === "cycle" || s.style === "venn") add(["center"], "Words in the middle", "center");
       break;
     default:
       break;
@@ -160,7 +160,7 @@ export default function SlideEditor({ slide, n, limits, photos = [], saving, err
             </Select>
           </Field>
         )}
-        {slide.layout === "diagram" && (
+        {slide.layout === "diagram" && slide.style !== "venn" && (
           <Field label="Diagram shape">
             <Select value={draft.style} onChange={(e) => setDraft((d) => ({ ...d, style: e.target.value }))} data-testid="slide-field-style">
               {DIAGRAM_STYLE.map(([k, l]) => <option key={k} value={k}>{l}</option>)}

@@ -663,8 +663,9 @@ def _answer_text(key: str, a: dict, case: Optional[dict] = None) -> str:
             + "\n".join(f"- {x}" for x in a["actions"]))
 
 
-def proposal_prompt(key: str, a: dict, g: dict, k: dict, name: str, case: Optional[dict] = None) -> str:
-    """`case` is the member's own client (from their niche); None means Akshat's workshop case."""
+def case_facts(key: str, case: Optional[dict] = None) -> tuple[dict, str]:
+    """(the case, its facts as text) for a prompt. `case` is the member's own client; None means Akshat's workshop case.
+    Shared with the Presentation Builder, which builds a deck on the same facts."""
     fw = FRAMEWORKS[key]
     own = case is not None
     case = own_case_public(key, case) if own else fw["case"]
@@ -683,6 +684,14 @@ def proposal_prompt(key: str, a: dict, g: dict, k: dict, name: str, case: Option
         facts += f"\nReach: {case['reach_per_month']:,} a month\nConversion: {case['conversion_pct']:g}% a month"
         if own:
             facts += f"\nIndustry research: reach is {case['reach_level']}, conversion is {case['conversion_level']}"
+    return case, facts
+
+
+def proposal_prompt(key: str, a: dict, g: dict, k: dict, name: str, case: Optional[dict] = None) -> str:
+    """`case` is the member's own client (from their niche); None means Akshat's workshop case."""
+    fw = FRAMEWORKS[key]
+    own = case is not None
+    case, facts = case_facts(key, case)
     me = "; ".join(x for x in [name, k.get("consultant_title"), k.get("niche")] if x)
     # Akshat's workshop case: the proposal is the member's own diagnosis, so different answers give a different
     # proposal (his reading is shown on the page as marking, never passed here). Their own client: the framework's

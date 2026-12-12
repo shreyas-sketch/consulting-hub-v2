@@ -156,7 +156,7 @@ def free_checks():
     for path, feat in [("/api/decks", "decks"), ("/api/visuals", "visuals"), ("/api/gpts", "gpts"), ("/api/network", "network"),
                        ("/api/program", "program"), ("/api/support/tickets", "support")]:
         s.call(f"{feat} locked for free", "GET", path, expect=(403, 200))
-    s.call("deck make locked for free", "POST", "/api/decks", json={"source": "text", "title": "X", "notes": "y" * 50}, expect=403)
+    s.call("deck make locked for free", "POST", "/api/decks", json={"source": "framework", "id": "concentration-risk"}, expect=403)
     co = s.call("checkout ₹1,999 monthly (test-mode Razorpay)", "POST", "/api/billing/checkout", json={"plan": "member", "period": "monthly"})
     if co and co.get("subscription_id"):
         s.call("payment verified", "POST", "/api/billing/verify", json={"subscription_id": co["subscription_id"], "payment_id": f"pay_{RUN}", "signature": "x"})
@@ -164,7 +164,9 @@ def free_checks():
         ok = (me or {}).get("plan") == "member"
         RESULTS.append({"who": "free", "check": "paid → now on ₹1,999 plan", "ok": ok, "status": 0, "expect": [0], "method": "-", "path": "-", "ms": 0, "body": None if ok else str(me)[:300]})
         s.call("same payment reused → refused", "POST", "/api/billing/verify", json={"subscription_id": co["subscription_id"], "payment_id": f"pay_{RUN}", "signature": "x"}, expect=409)
-        s.call("now can make a deck", "POST", "/api/decks", json={"source": "text", "title": "First deck", "notes": "Wastage is 6%. Target 3% in 90 days."})
+        s.call("framework answer for the deck", "PUT", "/api/frameworks/concentration-risk/response", json={"percents": [60, 30, 10], "recommendation": "wait", "reason": "60% of revenue depends on one client.", "target_pct": 35, "months": 12})
+        s.call("framework proposal for the deck (AI)", "POST", "/api/frameworks/concentration-risk/proposal")
+        s.call("now can make a deck", "POST", "/api/decks", json={"source": "framework", "id": "concentration-risk"})
         s.call("upgrade to L1", "POST", "/api/billing/checkout", json={"plan": "l1"})
         s.call("cancel plan (runs to period end)", "POST", "/api/billing/cancel")
 
@@ -179,10 +181,11 @@ def member_checks():
     s.call("linkedin rewrite (AI)", "POST", "/api/linkedin/check",
            json={"headline": "GM Operations at ABC Ltd | Supply chain", "about": "18 years in FMCG plants.", "rewrite": True})
     # decks
+    s.call("framework answer for the deck", "PUT", "/api/frameworks/concentration-risk/response", json={"percents": [60, 30, 10], "recommendation": "wait", "reason": "60% of revenue depends on one client.", "target_pct": 35, "months": 12})
+    s.call("framework proposal for the deck (AI)", "POST", "/api/frameworks/concentration-risk/proposal")
     s.call("deck sources", "GET", "/api/decks/sources")
-    d = s.call("deck make (AI + render)", "POST", "/api/decks",
-               json={"source": "text", "title": "Cutting wastage in FMCG plants", "audience": "Plant heads",
-                     "notes": "Wastage is 6% of output. Target 3% in 90 days. Three levers: ordering, cold chain, shift handover."})
+    d = s.call("deck make from a framework proposal (AI + render)", "POST", "/api/decks",
+               json={"source": "framework", "id": "concentration-risk", "audience": "The founder"})
     did = idof(d)
     if did:
         dv = s.call("deck view", "GET", f"/api/decks/{did}")

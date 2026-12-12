@@ -1,6 +1,13 @@
-"""Presentation Builder: turn your notes, a case you solved or a Meeting Brief into a client-ready deck.
+"""Presentation Builder: turn a framework proposal from Cases into a client-ready deck.
 
-decks {_id, user_id, source text|case|brief, ref_id, title, audience, tone, theme dark|light, author,
+For now decks are made only from the three workshop frameworks in Cases (OPEN_SOURCES). The member picks the framework
+and the deck is a client proposal told slide by slide, built from the best there is: the proposal they made after the
+framework; else their saved answers (the deck writes the proposal's story itself); else, if they haven't worked through
+it yet, Akshat's worked case and his reading. The framework's own picture (Venn, concentration donut or compass grid) is
+drawn exactly from those answers, never by the AI. Notes, a solved case and a
+Meeting Brief are still understood for decks made before; add them back to OPEN_SOURCES to offer them again.
+
+decks {_id, user_id, source text|case|brief|framework, ref_id (framework: "<key>" or "<key>:own"), title, audience, tone, theme dark|light, author,
        deck: {slides: [...]}, slides (count), status "ready", rev, files: {pptx: {blob_id, size}, pdf: {blob_id, size}},
        edited_at, created_at, updated_at}
 
@@ -36,8 +43,9 @@ from state import db
 from util import iso
 
 from . import deck_layout as dl
-from . import deck_photos
+from . import deck_photos, proposal_doc
 from . import deck_shapes as ds
+from . import frameworks as fw
 from .case_bank import model_answer_text
 from .common import run_metered, text
 from .deck_render import render_pdf, render_pptx
@@ -60,6 +68,8 @@ TONES = [
     {"key": "teaching", "label": "Teaching", "how": "Explains step by step, for a workshop or a talk."},
 ]
 TONE_KEYS = {t["key"]: t for t in TONES}
+OPEN_SOURCES = ("framework",)      # what a new deck can be made from (see the module note)
+FRAMEWORK_SLIDES = 12              # the default for a framework deck: one slide per proposal section, plus the framework
 CTYPE = {"pdf": "application/pdf", "pptx": "application/vnd.openxmlformats-officedocument.presentationml.presentation"}
 
 SYSTEM = (
@@ -124,8 +134,9 @@ def stf_block() -> str:
 
 
 class DeckIn(BaseModel):
-    source: Literal["text", "case", "brief"]
-    id: Optional[str] = Field(None, max_length=64)        # case answer id (source "case") or brief id (source "brief")
+    source: Literal["text", "case", "brief", "framework"]
+    id: Optional[str] = Field(None, max_length=64)        # case answer id, brief id, or framework key (source "framework")
+    case: Literal["workshop", "own"] = "workshop"          # framework: the proposal on Akshat's case or the member's own
     title: str = Field("", max_length=120)
     audience: str = Field("", max_length=160)
     notes: str = Field("", max_length=6000)
@@ -145,6 +156,189 @@ def _presenter(user: dict, k: dict) -> str:
     if not who:
         return ""
     return f"{who} · {k['consultant_title']}" if k.get("consultant_title") else who
+
+
+# ------------------------------------------------------------------ framework proposals (Cases) ----
+NO_PROPOSAL = """NO PROPOSAL IS WRITTEN YET: write the client proposal's story yourself, from the case facts and the analysis
+above, in Akshat Dani's house structure: where we started (the client's question and three key facts), the real problem,
+the diagnosis, the lever, why nothing moved, where to focus and what to leave alone, a three-phase 90-day plan with
+targets, what it's worth (a cautious case, never a guarantee) and the next steps. Use only numbers from the case or the
+analysis, or simple sums of them; where a number is needed but not given, write [add figure]."""
+
+FRAMEWORK_FLOW = """SLIDE PLAN: the deck is a client proposal, told slide by slide in this order. Use the words, numbers and names in
+the material, shortened to fit; never invent figures, names or results. Drop or merge the later slides to fit the slide
+count, never the first four or the last.
+1. title: the proposal's title; subtitle: its tagline.
+2. agenda: the parts that follow, in a few words each.
+3. big_number, kicker "Where we started": the three key facts as stats (value and label); note: the client's question.
+4. two_column, style before_after, kicker "The real problem": left = what it looked like and what was tried; right =
+   the real problem, in the proposal's words.
+   (The framework's own picture comes next and is added for you from the consultant's answers: never draw the
+   framework yourself.)
+5. big_number, kicker "Your diagnosis": the diagnosis numbers (value, and the unit as the label); note: the verdict line.
+6. steps, kicker "The lever": the chain of numbers, one step each: title = the value, text = the label and the operation.
+7. table, kicker "Why nothing moved": columns What was tried, Aimed at, Why it didn't move; one row each.
+8. two_column, style compare, kicker "Where to focus": left heading "Leave as it is" with the things to leave; right
+   heading "Invest in" plus what to invest in, with the channels.
+9. diagram, style timeline, kicker "Your 90-day plan": the three phases; title = the days and the phase name, text = its
+   headline and target.
+10. big_number, kicker "What it's worth": the three highlights; note: the assumptions, and that it is not a guarantee.
+11. steps, kicker "Next steps": the next steps; title = what, text = when and the detail.
+Last. closing: the closing message as the title; action: the first next step."""
+
+
+def framework_slide(key: str, answers: dict, case: dict) -> dict:
+    """The framework's own picture, drawn from the member's saved answers (never from the AI): the Market-Fit Venn,
+    the revenue shares as a donut, or the Growth Compass with their zone in gold."""
+    f = fw.FRAMEWORKS[key]
+    if key == "market-fit":
+        circ = answers["circles"]
+        fails = [c["name"] for c in f["structure"] if circ[c["key"]]["verdict"] == "fails"]
+        title = ("All three circles overlap: the product fits" if not fails else
+                 f"{' and '.join(fails)} {'fails' if len(fails) == 1 else 'fail'}: the product is at risk")
+        items = [{"title": f"{c['name']}: {'works' if circ[c['key']]['verdict'] == 'works' else 'fails'}",
+                  "text": circ[c["key"]]["why"], "ok": "yes" if circ[c["key"]]["verdict"] == "works" else "no"}
+                 for c in f["structure"]]
+        return {"layout": "diagram", "style": "venn", "kicker": "The Market-Fit Venn", "title": title, "items": items,
+                "center": "It fits" if not fails else "At risk", "notes": f["rule"]}
+    if key == "concentration-risk":
+        pcts, names = answers["percents"], [x["name"] for x in case["sources"]]
+        i = max(range(len(pcts)), key=lambda j: pcts[j])
+        zone = fw._zone_for(pcts[i])
+        return {"layout": "chart", "chart": "donut", "unit": "%", "kicker": "Concentration risk",
+                "title": f"{pcts[i]:g}% of the revenue comes from one source",
+                "points": [{"label": n, "value": p} for n, p in zip(names, pcts)][:8], "highlight": i,
+                "note": f"{names[i]}: {pcts[i]:g}%, the {zone} zone. 20% or less is safe; over 40% is danger.",
+                "notes": f["formula"]}
+    z = next(x for x in f["zones"] if x["zone"] == answers["zone"])
+    cells = {x["zone"]: {"title": f"Zone {x['zone']}: {fw.FIX_LABEL[x['fix']]}", "text": x["meaning"]} for x in f["zones"]}
+    order = [2, 1, 4, 3]           # top-left high reach + low conversion, top-right both high, then the low-reach row
+    return {"layout": "grid_2x2", "kicker": "The Growth Compass", "y_axis": "Reach", "x_axis": "Conversion",
+            "title": f"{z['reach'].capitalize()} reach, {z['conversion']} conversion: {fw.FIX_LABEL[answers['fix']].lower()}",
+            "cells": [cells[n] for n in order], "highlight": order.index(answers["zone"]),
+            "notes": f"Zone {z['zone']}, {z['direction']}. {z['meaning']}"}
+
+
+def akshat_answers(key: str) -> dict:
+    """Akshat's worked answer to the workshop case, in the shape of a member's answers (for the framework's picture)."""
+    f = fw.FRAMEWORKS[key]
+    ak = f["akshat"]["answer"]
+    if key == "market-fit":
+        said = re.split(r"(?<=\.)\s+", f["akshat"]["read"])
+
+        def why(name: str, ask: str) -> str:
+            line = next((x for x in said if x.startswith(name)), "")
+            return line.split(":", 1)[1].strip() if ":" in line else ask
+        return {"circles": {c["key"]: {"verdict": ak[c["key"]], "why": why(c["name"], c["ask"])} for c in f["structure"]}}
+    if key == "concentration-risk":
+        return {"percents": [float(x) for x in ak["percents"]], "recommendation": ak["recommendation"]}
+    return {"zone": ak["zone"], "fix": ak["fix"]}
+
+
+BASIS_NOTE = {"proposal": "Your proposal", "answers": "Your saved answers (no proposal yet)",
+              "akshat": "Akshat's worked case (you haven't worked through it yet)"}
+
+
+async def framework_options(d, uid: str) -> list[dict]:
+    """The three frameworks, each with what a deck can be built on: Akshat's case (always) and the member's own client
+    (once they have saved answers on it). basis: proposal | answers | akshat."""
+    rows = {r["_id"]: r async for r in d.fw_responses.find({"user_id": uid}, {"answers": 1, "case.client": 1, "case.company": 1,
+                                                                              "proposal.client": 1, "proposal.at": 1,
+                                                                              "proposal.from_answers_at": 1, "saved_at": 1})}
+    out = []
+    for key in fw.ORDER:
+        f, choices = fw.FRAMEWORKS[key], []
+        for case, rid in (("workshop", f"{uid}:{key}"), ("own", f"{uid}:{key}:own")):
+            r = rows.get(rid) or {}
+            if case == "own" and not r.get("answers"):
+                continue
+            p = r.get("proposal") if r.get("answers") else None
+            basis = "proposal" if p else "answers" if r.get("answers") else "akshat"
+            client = (p or {}).get("client") or (r.get("case") or {}).get("company") or (r.get("case") or {}).get("client") \
+                or f["case"]["client"]
+            choices.append({"case": case, "basis": basis, "note": BASIS_NOTE[basis], "client": client,
+                            "at": iso(p.get("at")) if p else None,
+                            "stale": bool(p) and p.get("from_answers_at") != r.get("saved_at")})
+        out.append({"key": key, "name": f["name"], "short": f["short"], "choices": choices})
+    return out
+
+
+async def framework_material(d, uid: str, body: DeckIn, head: list, base: dict) -> dict:
+    """The proposal if there is one, else the member's answers, else Akshat's worked case: a deck can always be made."""
+    key, own = body.id or "", body.case == "own"
+    if key not in fw.FRAMEWORKS:
+        raise BadRequest("Pick one of the three frameworks.", code="pick")
+    doc = await d.fw_responses.find_one({"_id": f"{uid}:{key}{':own' if own else ''}", "user_id": uid}) or {}
+    if own and not doc.get("answers"):
+        raise BadRequest("Save your own client's case and your answers in Cases first, or use Akshat's case.", code="no_own_case")
+    f = fw.FRAMEWORKS[key]
+    case, facts = fw.case_facts(key, doc["case"] if own else None)
+    answers, p = doc.get("answers"), (doc.get("proposal") if doc.get("answers") else None)
+    basis = "proposal" if p else "answers" if answers else "akshat"
+    client = (p or {}).get("client") or case.get("company") or case.get("client") or "the client"
+    title = text(body.title, 120) or text((p or {}).get("title") or f"{f['name']}: a proposal for {client}", 120)
+    audience = text(body.audience, 160) or text(f"The owner and leadership team of {client}", 160)
+    if basis == "akshat":
+        answers = akshat_answers(key)
+        analysis = "Akshat Dani's worked reading of this case:\n" + f["akshat"]["read"]
+    else:
+        analysis = "The consultant's own answers:\n" + fw._answer_text(key, answers, case if own else None)
+    lines = [f"DECK TITLE: {title}", f"AUDIENCE: {audience}", *head, "",
+             f"FRAMEWORK: {f['name']} ({f['short']}): {f['question']}", f"CLIENT: {client}", "THE CASE:", facts, "",
+             "THE ANALYSIS:", analysis, ""]
+    lines += (["THE PROPOSAL (the deck tells exactly this story):", (p.get("markdown") or "")[:9000]] if p else [NO_PROPOSAL])
+    lines += ["", FRAMEWORK_FLOW]
+    story = p or proposal_doc.clean(proposal_doc.fake(f["name"], client, analysis))    # the stand-in deck (tests, QA)
+    return {**base, "title": title, "audience": audience, "ref_id": f"{key}{':own' if own else ''}", "text": "\n".join(lines),
+            "basis": basis, "data": {"proposal": story, "key": key}, "visual": framework_slide(key, answers, case)}
+
+
+def _fake_framework(p: dict) -> list[dict]:
+    """The stand-in deck for a framework proposal (tests and QA): the proposal's own fields on the planned layouts."""
+    dg, lever, why, focus = p.get("diagnosis") or {}, p.get("lever") or {}, p.get("why") or {}, p.get("focus") or {}
+    plan, impact = p.get("plan") or {}, p.get("impact") or {}
+    facts = [{"value": _c(x.get("value", ""), "stat_value"), "label": _c(x.get("label", ""), "stat_label")}
+             for x in (p.get("key_facts") or [])[:3]]
+    hook = p.get("hook") or {}
+    return [
+        {"layout": "big_number", "kicker": "Where we started", "title": "Where the business stands today",
+         "stats": facts or [{"value": "[add]", "label": "Key fact"}],
+         "note": _c(f"{hook.get('quote_start', '')} {hook.get('quote_end', '')}".strip(), "stat_note")},
+        {"layout": "two_column", "style": "before_after", "kicker": "The real problem",
+         "title": _c(f"{(p.get('reframe') or {}).get('headline', '')} {(p.get('reframe') or {}).get('accent', '')}".strip()
+                     or "The real problem", "title"),
+         "left": {"heading": "What it looked like", "points": _pad([_c(t.get("title", ""), "col_point") for t in (p.get("tried") or [])[:4]],
+                                                                  2, ["Sensible moves were made", "Nothing moved the number"])},
+         "right": {"heading": "The real problem", "points": _pad([_c(x, "col_point") for x in _sentences(p.get("problem", ""))[:3]],
+                                                               2, ["[add the problem]", "[add why it matters]"])}},
+        {"layout": "big_number", "kicker": "Your diagnosis", "title": _c(dg.get("verdict_line") or dg.get("verdict") or "The diagnosis", "title"),
+         "stats": [{"value": _c(q.get("value", ""), "stat_value"), "label": _c(q.get("unit") or q.get("question", ""), "stat_label")}
+                   for q in (dg.get("questions") or [])[:3]] or [{"value": _c(dg.get("verdict", "[add]"), "stat_value"), "label": "Verdict"}],
+         "note": _c(dg.get("verdict_text", ""), "stat_note")},
+        {"layout": "steps", "kicker": "The lever", "title": _c(f"{lever.get('headline', '')} {lever.get('accent', '')}".strip() or "The lever", "title"),
+         "steps": _pad([{"title": _c(c.get("value", ""), "step_title"), "text": _c(f"{c.get('label', '')} {c.get('op', '')}".strip(), "step_text")}
+                        for c in (lever.get("chain") or [])[:6]], 3, [{"title": "[add]", "text": f"Step {i + 1}"} for i in range(3)])},
+        {"layout": "table", "kicker": "Why nothing moved", "title": "Why the usual moves didn't work",
+         "columns": ["What was tried", "Aimed at", "Why it didn't move"],
+         "rows": [[_c(x.get("title", ""), "td"), _c(x.get("aimed_at", ""), "td"), _c(x.get("why_not", ""), "td")]
+                  for x in (why.get("items") or [])[:5]] or [["[add]", "[add]", "[add]"]]},
+        {"layout": "two_column", "style": "compare", "kicker": "Where to focus",
+         "title": _c(f"{focus.get('headline', '')} {focus.get('accent', '')}".strip() or "Where to focus", "title"),
+         "left": {"heading": "Leave as it is", "points": _pad([_c(x, "col_point") for x in (focus.get("leave") or [])[:5]], 2, ["[add]", "[add more]"])},
+         "right": {"heading": _c(f"Invest in {focus.get('invest', '')}".strip(), "col_heading"),
+                   "points": _pad([_c(f"{c.get('name', '')}: {c.get('text', '')}", "col_point") for c in (focus.get("channels") or [])[:5]],
+                                  2, ["[add]", "[add more]"])}},
+        {"layout": "diagram", "style": "timeline", "kicker": "Your 90-day plan", "title": _c(plan.get("intro") or "Your 90-day plan", "title"),
+         "items": _pad([{"title": _c(f"{x.get('days', '')} {x.get('name', '')}".strip(), "diag_title"),
+                         "text": _c(f"{x.get('headline', '')} Target {x.get('target', '')}".strip(), "diag_text")} for x in (plan.get("phases") or [])[:6]],
+                        3, [{"title": t, "text": "[add]"} for t in ("Days 1-30", "Days 31-60", "Days 61-90")])},
+        {"layout": "big_number", "kicker": "What it's worth", "title": _c(f"{impact.get('headline', '')} {impact.get('accent', '')}".strip() or "What it's worth", "title"),
+         "stats": [{"value": _c(h.get("value", ""), "stat_value"), "label": _c(h.get("label", ""), "stat_label")} for h in (impact.get("highlights") or [])[:3]]
+         or [{"value": "[add]", "label": "Impact"}], "note": _c(impact.get("note", ""), "stat_note")},
+        {"layout": "steps", "kicker": "Next steps", "title": "What happens next",
+         "steps": _pad([{"title": _c(x.get("title", ""), "step_title"), "text": _c(f"{x.get('when', '')}: {x.get('detail', '')}", "step_text")}
+                        for x in (p.get("next_steps") or [])[:6]], 3, [{"title": "[add]", "text": f"Step {i + 1}"} for i in range(3)])},
+    ]
 
 
 # ------------------------------------------------------------------ source material ----
@@ -173,6 +367,8 @@ async def build_material(d, user: dict, body: DeckIn) -> dict:
         return {**base, "title": title, "audience": audience, "ref_id": None, "text": "\n".join(lines),
                 "data": {"notes": notes}}
 
+    if body.source == "framework":
+        return await framework_material(d, uid, body, head, base)
     if not body.id:
         raise BadRequest("Pick what to build the deck from.", code="pick")
     if body.source == "case":
@@ -256,6 +452,8 @@ def _pad(xs: list, n: int, fill: list) -> list:
 def _fake_slides(m: dict) -> list[dict]:
     """Middle slides in order of importance, built only from the material."""
     d = m["data"]
+    if m["source"] == "framework":
+        return _fake_framework(d["proposal"])
     later = [
         {"layout": "section", "title": "What we recommend", "accent": "recommend",
          "subtitle": "The one move to start with, and how we will know it is working."},
@@ -541,8 +739,8 @@ def _public(doc: dict) -> dict:
 # ------------------------------------------------------------------ routes ----
 @router.get("/options")
 async def options():
-    return {"themes": THEMES, "tones": [{"key": t["key"], "label": t["label"]} for t in TONES],
-            "slides": {"min": dl.SLIDES_MIN, "max": dl.SLIDES_MAX, "default": 8}, "limits": dl.LIMITS,
+    return {"themes": THEMES, "tones": [{"key": t["key"], "label": t["label"]} for t in TONES], "sources": list(OPEN_SOURCES),
+            "slides": {"min": dl.SLIDES_MIN, "max": dl.SLIDES_MAX, "default": FRAMEWORK_SLIDES}, "limits": dl.LIMITS,
             "layouts": list(dl.LAYOUTS), "icons": list(ds.ICONS),
             "photos": [{"code": r["code"], "alt": r["alt"]} for r in deck_photos.library()]}
 
@@ -558,9 +756,13 @@ async def photo(code: str):
 
 @router.get("/sources")
 async def sources(user: dict = Depends(user_dep())):
-    """What a deck can be built from: the member's case answers and Meeting Briefs."""
+    """What a deck can be built from: the three frameworks with the member's proposals on each (and, for the sources
+    not open for now, their case answers and Meeting Briefs)."""
     d = db()
     uid = str(user["_id"])
+    frameworks = await framework_options(d, uid)
+    if set(OPEN_SOURCES) == {"framework"}:
+        return {"frameworks": frameworks, "answers": [], "briefs": []}
     answers = []
     async for a in d.case_answers.find({"user_id": uid}).sort("at", -1).limit(30):
         c = await d.cases.find_one({"_id": a["case_id"]}, {"title": 1, "company": 1})
@@ -569,7 +771,7 @@ async def sources(user: dict = Depends(user_dep())):
                             "overall": a.get("overall"), "at": iso(a["at"])})
     briefs = [{"id": b["_id"], "company": b["input"]["company"], "at": iso(b["at"])}
               async for b in d.briefs.find({"user_id": uid}, {"input.company": 1, "at": 1}).sort("at", -1).limit(30)]
-    return {"answers": answers, "briefs": briefs}
+    return {"frameworks": frameworks, "answers": answers, "briefs": briefs}
 
 
 @router.post("")
@@ -580,11 +782,19 @@ async def make(body: DeckIn, user: dict = Depends(user_dep())):
     theme = body.theme if body.theme in dl.THEME_KEYS else "dark"
 
     async def work(plan: str):
+        if body.source not in OPEN_SOURCES:             # inside the meter, so a locked plan still opens the upgrade sheet
+            raise BadRequest("For now, decks are made from your framework proposals in Cases.", code="source_closed")
         m = await build_material(d, user, body)
-        raw = await llm.complete_json(task="deck_writer", system=SYSTEM, prompt=_prompt(m, body.slides, tone),
-                                      fake=lambda: fake_deck(m, body.slides), model="strong", max_tokens=7000,
+        n = max(dl.SLIDES_MIN, body.slides - (1 if m.get("visual") else 0))   # the framework's picture is added below
+        raw = await llm.complete_json(task="deck_writer", system=SYSTEM, prompt=_prompt(m, n, tone),
+                                      fake=lambda: fake_deck(m, n), model="strong", max_tokens=7000,
                                       timeout=150)
         deck = check_ai(raw, m)
+        if m.get("visual"):                                     # after "The real problem", as the proposal runs
+            slides = deck["slides"]
+            slides.insert(min(4, len(slides) - 1), dl.clean_slide(m["visual"]))
+            if len(slides) > body.slides:                       # the shortest deck: the agenda makes room for it
+                del slides[1 if slides[1]["layout"] == "agenda" else -2]
         files = await _store(d, uid=uid, deck=deck, theme=theme, author=m["author"], title=m["title"])
         now = utcnow()
         now = now.replace(microsecond=now.microsecond // 1000 * 1000)       # what Mongo keeps
@@ -593,7 +803,8 @@ async def make(body: DeckIn, user: dict = Depends(user_dep())):
                "slides": len(deck["slides"]), "status": "ready", "rev": 1, "files": files, "created_at": now,
                "updated_at": now}
         await d.decks.insert_one(doc)
-        await events.track(d, "deck_made", user_id=uid, props={"source": body.source, "slides": doc["slides"], "theme": theme})
+        await events.track(d, "deck_made", user_id=uid, props={"source": body.source, "slides": doc["slides"], "theme": theme,
+                                                                **({"basis": m["basis"]} if m.get("basis") else {})})
         return _public(doc)
     return await run_metered(d, user, "presentation", work)
 

@@ -126,6 +126,9 @@ def setup(m: Member) -> dict:
     ctx["section"] = next((s.get("id") or s.get("key") for s in secs if isinstance(s, dict)), None)
     _, conv = m.req("POST", "/api/gpts/define-your-niche/conversations", json={})
     ctx["conv"] = first_id(conv, "conversation_id")
+    # the Presentation Builder makes decks from a framework proposal (for now the only source)
+    m.req("PUT", "/api/frameworks/concentration-risk/response", json={"percents": [60, 30, 10], "recommendation": "wait", "reason": "60% of revenue depends on one client.", "target_pct": 35, "months": 12})
+    m.req("POST", "/api/frameworks/concentration-risk/proposal")
     return ctx
 
 
@@ -137,7 +140,7 @@ def tools(ctx):
         ("Weekly case scoring", "anthropic", "POST", f"/api/cases/{p['case']}/answer", {"json": {"answer": ANSWER}}),
         ("Meeting Brief", "anthropic", "POST", "/api/briefs", {"json": {"company": "Tata Motors", "purpose": "Discuss supplier costs"}}),
         ("LinkedIn rewrites", "anthropic", "POST", "/api/linkedin/check", {"json": {"headline": "GM Operations at ABC Ltd | Supply chain", "about": "18 years in FMCG plants.", "rewrite": True}}),
-        ("Presentation Builder", "anthropic", "POST", "/api/decks", {"json": {"source": "text", "title": "Cutting wastage", "audience": "Plant heads", "notes": "Wastage is 6% of output. Target 3% in 90 days. Three levers: ordering, cold chain, shift handover."}}),
+        ("Presentation Builder", "anthropic", "POST", "/api/decks", {"json": {"source": "framework", "id": "concentration-risk"}}),
         ("Visual Builder", "anthropic", "POST", "/api/visuals", {"json": {"kind": "process", "prompt": "Five steps to cut plant wastage"}}),
         ("Listen mode", "anthropic", "POST", "/api/listen", {"json": {"source": "case", "id": "retail-chain-margins"}}),
         ("Doc Reader question", "anthropic", "POST", "/api/docs/ask", {"json": {"question": "What did the board decide about depots?"}}),
