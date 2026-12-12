@@ -61,6 +61,7 @@ EVENTS: dict[str, str] = {
     "admin_signup_lock": "Admin locked the free members who signed up on one IST day (props.date, locked)",
     "admin_tool_opened": "Admin opened a team-opened tool for a member (props.feature, by)",
     "admin_tool_closed": "Admin closed a team-opened tool for a member (props.feature, by)",
+    "admin_user_deleted": "Admin deleted a person and all their data (user_id = the admin; props.records)",
     "admin_signup_unlock": "Admin unlocked a sign-up day lock (props.date, unlocked)",
     "share_clicked": "Share tapped (props.surface) — client",
     # messages

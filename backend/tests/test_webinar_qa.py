@@ -1,9 +1,13 @@
 """In-depth QA of the six webinar tools (9 Nov 2026): Readiness Score, Starting Point, Cases, Meeting Brief,
 LinkedIn Review and My Consulting File. LinkedIn Review has its own suites (test_linkedin_review, test_linkedin_qa);
 here it is covered where it meets the other tools."""
+from datetime import timedelta
+
 import pytest
 
-from tests.conftest import qa_login
+import state
+from growth.clock import utcnow
+from tests.conftest import qa_login, run
 
 SKILLS = ("diagnosis", "offer", "acquisition", "pricing", "delivery", "visibility")
 GOOD = ("The real problem is margin leakage: profit fell from 4% to 1.5% as the new stores opened. Objective: from "
@@ -141,7 +145,10 @@ def test_snapshot_three_options_scored_and_sorted(client, captured_prompts):
 
 def test_snapshot_free_twice_and_choose_rules(client):
     qa_login(client, plan="free")
-    assert client.post("/api/start/snapshot", json=SNAP).status_code == 200       # the first try
+    first = client.post("/api/start/snapshot", json=SNAP)                         # the first try
+    assert first.status_code == 200
+    # Fake AI answers in the same millisecond: date the first try a minute back so "the latest" is never a tie.
+    run(state.db().snapshots.update_one({"_id": first.json()["id"]}, {"$set": {"at": utcnow() - timedelta(minutes=1)}}))
     s = client.post("/api/start/snapshot", json=SNAP).json()                       # the second try
     assert client.post("/api/start/snapshot", json=SNAP).status_code == 402
     assert client.post(f"/api/start/snapshot/{s['id']}/choose", json={"index": 2}).json()["chosen"] == 2
