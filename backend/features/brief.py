@@ -254,7 +254,7 @@ async def make(body: BriefIn, user: dict = Depends(user_dep())):
         await db().briefs.insert_one(doc)
         await events.track(db(), "brief_made", user_id=uid, props={"company": body.company[:60], "sources": len(news)})
         return _public(doc)
-    return await run_metered(db(), user, "brief", work)
+    return await run_metered(db(), user, "brief", work, retry=True)
 
 
 @router.get("")

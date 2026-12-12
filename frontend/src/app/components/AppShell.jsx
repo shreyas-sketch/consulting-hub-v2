@@ -2,12 +2,14 @@
 // (Home, Cases, Brief, My File, Menu). The sidebar is a navy binder. The page you are on is an index tab cut from the
 // page's own paper: it runs out of the binder and joins the open page, so "where am I" needs no second colour.
 // Rows are one line (the description is the tooltip); tools are grouped by what they are for, the plan is the quiet
-// second fact, and a plan you don't have folds to one "Unlock" row.
+// second fact, and a plan you don't have folds to one "Unlock" row. The menu never shows a price.
+// Event day (Admin › Switches): only the event's tools are listed, in the order of the event checklist; the rest are
+// closed on the server and left out of the menu.
 import { Suspense, useEffect, useRef, useState } from "react";
 import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import {
-  Bell, BriefcaseBusiness, CreditCard, FileText, Gauge, Grid2x2, Home, IdCard, Lock, LogOut, Menu, Shield, Target, X,
+  Bell, BriefcaseBusiness, FileText, Gauge, Grid2x2, Home, IdCard, Lock, LogOut, Menu, Shield, Target, X,
   ClipboardList, LifeBuoy, ChevronRight, Sparkles, Presentation, Shapes, Globe, Headphones, FileSearch, TrendingUp,
   CalendarCheck, Video, Library, ScrollText, Wrench, MessagesSquare, BadgeIndianRupee, Mic, Newspaper, FolderKanban,
   Megaphone, BookOpen, GraduationCap, Users, Send, Radar, PhoneCall, FileSignature, Stethoscope, Share2, Flag, PenLine, ListChecks,
@@ -23,23 +25,23 @@ import { Spinner } from "./ui";
 
 export const NAV_MAIN = [
   { to: "/app", key: "home", label: "Home", sub: "Where you are and what's next", icon: Home, end: true },
-  // In the order of the event day, named as on the event slides.
+  // In the order of the event checklist (13 Dec 2026), named as on the event slides. Generate Proposal is inside Cases.
   { to: "/app/readiness", key: "readiness", label: "Readiness Score", sub: "Six skills, out of 60", icon: Gauge, feature: "readiness" },
   { to: "/app/start", key: "start", label: "Niche Snapshot", sub: "Your niche, with the EDE framework", icon: Target, feature: "start" },
-  { to: "/app/cases", key: "cases", label: "Cases", sub: "Solve it, get a score", icon: ClipboardList, feature: "case" },
+  { to: "/app/cases", key: "cases", label: "Cases", sub: "Work along with Akshat, then a proposal", icon: ClipboardList, feature: "frameworks" },
   { to: "/app/linkedin", key: "linkedin", label: "LinkedIn Review", sub: "Your profile through a client's eyes", icon: IdCard, feature: "linkedin" },
+  { to: "/app/decks", key: "presentation", label: "Presentation Builder", sub: "A client deck from a framework", icon: Presentation, feature: "presentation" },
+  { to: "/app/website", key: "website", label: "Website Builder", sub: "Your live website", icon: Globe, feature: "my_website" },
   { to: "/app/goal-map", key: "goal", label: "Goal Map", sub: "Your income goal in clients and fees", icon: Flag, feature: "start" },
   { to: "/app/linkedin-posts", key: "li_posts", label: "LinkedIn Posts", sub: "A week of posts, with images", icon: PenLine, feature: "li_posts" },
   { to: "/app/brief", key: "brief", label: "Meeting Brief", sub: "Prepare for any company", icon: BriefcaseBusiness, feature: "brief" },
   { to: "/app/plan-of-action", key: "plan_of_action", label: "Plan of Action", sub: "What you have, what comes next", icon: ListChecks, feature: "plan_of_action" },
   { to: "/app/file", key: "file", label: "My Consulting File", sub: "Everything you've made", icon: FileText, feature: "file" },
-  { to: "/app/website", key: "website", label: "Website Builder", sub: "Your live website", icon: Globe, feature: "my_website" },
 ];
 const NAV_ACCOUNT = [
   { to: "/app/inbox", key: "inbox", label: "Inbox", sub: "Messages from the team", icon: Bell },
   { to: "/app/support", key: "support", label: "Support", sub: "Ask the team", icon: LifeBuoy, feature: "support" },
   { to: "/app/tools", key: "tools", label: "All tools", sub: "What each plan opens", icon: Grid2x2 },
-  { to: "/app/plans", key: "plans", label: "Plans and prices", sub: "₹1,999 plan and L1", icon: CreditCard },
 ];
 // One icon per tool, so a list of tools can be scanned by shape as well as by name.
 const TOOL_ICON = {
@@ -49,7 +51,7 @@ const TOOL_ICON = {
   research: BookOpen, mentorship_tools: GraduationCap, network_finder: Users, outreach: Send, radar: Radar,
   call_prep: PhoneCall, proposal: FileSignature, client_diagnostic: Stethoscope, social_builder: Share2, bootcamps: Flag,
 };
-const PLAN_NAME = { free: "Free account", member: "₹1,999 plan", l1: "L1", l2: "L2 Mentorship" };
+const PLAN_NAME = { free: "Free account", member: "Member plan", l1: "L1", l2: "L2 Mentorship" };   // no prices in the menu
 const navByKey = (k) => NAV_MAIN.find((i) => i.key === k);
 const BAR = [
   { ...navByKey("home") },
@@ -57,6 +59,7 @@ const BAR = [
   { ...navByKey("brief"), label: "Brief" },
   { ...navByKey("file"), label: "My File" },
 ];
+const EVENT_BAR = [BAR[0], BAR[1], BAR[2], { ...navByKey("plan_of_action"), label: "Plan" }];
 
 const iconBtn = "w-11 h-11 grid place-items-center rounded-bzbtn border border-bz-line text-bz-muted hover:text-bz-ink hover:bg-bz-raised";
 
@@ -101,10 +104,10 @@ function PlanGroup({ g, mine, onGo, locked }) {
     <NavItem key={k} onGo={onGo} locked={locked({ feature: k })}
       item={{ to: FEATURES[k].to, key: k, label: FEATURES[k].name, sub: FEATURES[k].what, icon: TOOL_ICON[k] || Sparkles }} />
   ));
-  if (included) return (<><GroupLabel note={g.label}>{g.title}</GroupLabel>{items}</>);
+  if (included) return (<><GroupLabel note={PLAN_NAME[g.plan]}>{g.title}</GroupLabel>{items}</>);
   return (
     <>
-      <GroupLabel note={g.label}>{g.title}</GroupLabel>
+      <GroupLabel note={PLAN_NAME[g.plan]}>{g.title}</GroupLabel>
       <div className="mr-3 flex items-center min-h-[42px] rounded-bzbtn hover:bg-bz-raised">
         <button type="button" onClick={() => setShow((v) => !v)} aria-expanded={show || here} data-testid={`nav-show-${g.plan}`}
           className="flex-1 min-w-0 flex items-center gap-3 pl-3 pr-2 min-h-[42px] text-[13.5px] text-bz-muted hover:text-bz-ink text-left">
@@ -125,6 +128,8 @@ function MenuBody({ onGo, user, plan, unread, onLogout }) {
   const admin = user?.role === "admin";
   const locked = (i) => i.feature && !admin && !feat[i.feature];
   const mine = admin ? "l2" : plan?.plan || "free";
+  const event = !!plan?.event_day;                                     // closed today: left out of the menu
+  const shown = (i) => !(event && i.feature && (plan?.event_locked || []).includes(i.feature));
   const initial = (user?.name || user?.phone || "?").replace(/^\+91/, "").slice(0, 1).toUpperCase();
   const navRef = useRef(null);
   const { pathname } = useLocation();
@@ -136,11 +141,13 @@ function MenuBody({ onGo, user, plan, unread, onLogout }) {
     <div className="flex flex-col h-full min-h-0">
       <Link to="/app" onClick={onGo} className={`px-2 ${onGo ? "mr-16" : "mr-3"}`} aria-label={`${brand.name} home`}><Logo /></Link>
       <nav ref={navRef} aria-label="Main" className="nav-scroll mt-3 flex flex-col gap-0.5 overflow-y-auto no-scrollbar pt-1 pb-6 flex-1 min-h-0">
-        <GroupLabel>Start here</GroupLabel>
-        {NAV_MAIN.map((i) => <NavItem key={i.to} item={i} onGo={onGo} locked={locked(i)} />)}
-        {MENU_GROUPS.map((g) => <PlanGroup key={g.plan} g={g} mine={mine} onGo={onGo} locked={locked} />)}
-        <GroupLabel>Help and plans</GroupLabel>
-        {NAV_ACCOUNT.map((i) => <NavItem key={i.to} item={i} onGo={onGo} locked={locked(i)} badge={i.key === "inbox" ? unread : 0} />)}
+        <GroupLabel>{event ? "Today's tools" : "Start here"}</GroupLabel>
+        {NAV_MAIN.filter(shown).map((i) => <NavItem key={i.to} item={i} onGo={onGo} locked={locked(i)} />)}
+        {!event && MENU_GROUPS.map((g) => <PlanGroup key={g.plan} g={g} mine={mine} onGo={onGo} locked={locked} />)}
+        <GroupLabel>Help</GroupLabel>
+        {NAV_ACCOUNT.filter((i) => shown(i) && !(event && i.key === "tools")).map((i) => (
+          <NavItem key={i.to} item={i} onGo={onGo} locked={locked(i)} badge={i.key === "inbox" ? unread : 0} />
+        ))}
         {admin && <NavItem item={{ to: "/admin", key: "admin", label: "Admin panel", sub: "Team only", icon: Shield }} onGo={onGo} />}
       </nav>
       <div className="pt-3 mr-3 border-t border-bz-line flex items-center gap-2 px-1">
@@ -150,7 +157,7 @@ function MenuBody({ onGo, user, plan, unread, onLogout }) {
           <span className="min-w-0">
             <span className="block text-sm font-semibold truncate">{user?.name || user?.phone}</span>
             <span className="block text-[12px] text-bz-muted truncate" data-testid="nav-plan">
-              {admin ? "Team" : (plan?.label || PLAN_NAME[mine])}{plan?.period === "yearly" ? ", yearly" : ""}
+              {admin ? "Team" : PLAN_NAME[mine]}{plan?.period === "yearly" ? ", yearly" : ""}
             </span>
           </span>
         </Link>
@@ -227,7 +234,7 @@ export default function AppShell() {
 
         <nav aria-label="Quick" className="chrome no-print lg:hidden fixed bottom-0 inset-x-0 z-30 bg-bz-spine/95 backdrop-blur border-t border-bz-line pb-[env(safe-area-inset-bottom)]">
           <ul className="max-w-[600px] mx-auto grid grid-cols-5">
-            {BAR.map(({ to, key, label, icon: Icon, end }) => (
+            {(plan?.event_day ? EVENT_BAR : BAR).map(({ to, key, label, icon: Icon, end }) => (
               <li key={to}>
                 <NavLink to={to} end={end} data-testid={`bar-${key}`}
                   className={({ isActive }) => `relative flex flex-col items-center gap-1 pt-2.5 pb-3 text-[12px] font-semibold ${isActive ? "text-bz-gold" : "text-bz-faint hover:text-bz-ink"}`}>

@@ -14,9 +14,13 @@ caller passes is ignored (see out_tokens).
 from __future__ import annotations
 
 import asyncio
+import contextvars
 import json
 import logging
+import random
 import re
+import time
+from contextlib import contextmanager
 from typing import Any, Callable, Optional
 
 from core.settings import settings
@@ -32,16 +36,33 @@ MODELS = {
 
 
 class LLMError(RuntimeError):
-    pass
+    """retry=False: trying again soon can't help (the AI isn't set up, the account's monthly spend cap is reached, or the
+    call already waited its full turn in the queue)."""
+
+    def __init__(self, msg: str = "", retry: bool = True):
+        super().__init__(msg)
+        self.retry = retry
 
 
 # Concurrency guard (load test, 3 Nov): a webinar puts hundreds of people on X-Ray / Ask at the same second.
-# At most LLM_MAX_CONCURRENCY (48) calls are in flight per worker; the rest wait up to LLM_QUEUE_WAIT_S (15 s) for a
-# slot, then fail fast with LLMError so the caller shows its rule-based answer instead of hanging. A caller can pass
-# `queue_wait` to wait longer: the webinar tools (Niche Snapshot, case scoring, Meeting Brief) wait up to 45 s,
-# because at the QR-code moment 500 people press the button in the same minute and a short wait beats "busy".
-# Each call has a hard LLM_TIMEOUT_S. Size LLM_MAX_CONCURRENCY × workers against your Anthropic rate limit.
+# At most LLM_MAX_CONCURRENCY (48) calls are in flight per worker; the rest queue for a slot, first come first served
+# (asyncio's semaphore wakes waiters in order). Background work waits up to LLM_QUEUE_WAIT_S (15 s) or its own
+# `queue_wait`, then fails fast. A tool a member pressed (anything run through features.common.run_metered) waits
+# up to LLM_MEMBER_QUEUE_WAIT_S (150 s): at an event 100+ people press the same button in the same minute, and a
+# longer wait in line beats "busy". Each call has a hard time budget (time_budget). Anthropic's own 429 (rate and ramp
+# limits) and 529 (overloaded) are retried by the SDK, LLM_MAX_RETRIES (4) times, waiting as long as retry-after says.
 _SEM: dict = {"sem": None, "n": None}
+_MEMBER = contextvars.ContextVar("llm_member_request", default=False)
+
+
+@contextmanager
+def member_request():
+    """Calls made inside wait in line as long as a member's own request may (LLM_MEMBER_QUEUE_WAIT_S)."""
+    token = _MEMBER.set(True)
+    try:
+        yield
+    finally:
+        _MEMBER.reset(token)
 
 
 def _wait_kw(queue_wait: Optional[float]) -> dict:
@@ -59,11 +80,17 @@ def _sem() -> asyncio.Semaphore:
 async def _guarded(coro_fn, task: str, timeout: Optional[float] = None, queue_wait: Optional[float] = None):
     sem = _sem()
     wait = queue_wait or settings.llm.queue_wait_s
+    if _MEMBER.get():
+        wait = max(wait, settings.llm.member_queue_wait_s)
+    t0 = time.monotonic()
     try:
         await asyncio.wait_for(sem.acquire(), timeout=wait)
     except (asyncio.TimeoutError, TimeoutError):
-        log.warning("LLM task %s: queue full, using fallback", task)
-        raise LLMError("AI is busy right now.")
+        log.warning("LLM task %s: queue full after %.0f s, using fallback", task, wait)
+        raise LLMError("AI is busy right now.", retry=False)
+    waited = time.monotonic() - t0
+    if waited > 5:
+        log.info("LLM task %s waited %.1f s in the queue", task, waited)
     try:
         limit = timeout or settings.llm.timeout_s
         return await asyncio.wait_for(coro_fn(), timeout=limit)
@@ -107,11 +134,25 @@ _CLIENT: dict = {"c": None}
 
 
 def _client():
-    """One shared client per worker (connection pooling) instead of a new one per call."""
+    """One shared client per worker (connection pooling) instead of a new one per call. The SDK retries 429 (rate and
+    ramp limits), 529 (overloaded), 5xx and dropped connections itself, with backoff and the server's retry-after."""
     if _CLIENT["c"] is None:
         import anthropic
-        _CLIENT["c"] = anthropic.AsyncAnthropic(api_key=settings.llm.api_key, max_retries=1)
+        _CLIENT["c"] = anthropic.AsyncAnthropic(api_key=settings.llm.api_key, max_retries=settings.llm.max_retries)
     return _CLIENT["c"]
+
+
+def vendor_error(task: str, e: Exception) -> LLMError:
+    """An Anthropic error after the SDK's own retries, as an LLMError. The monthly spend cap can't be retried (the
+    429 says so in error.details.error_code): it is logged as an error, because every AI tool stops until it's raised."""
+    body = getattr(e, "body", None)
+    err = body.get("error", body) if isinstance(body, dict) else {}
+    code = ((err or {}).get("details") or {}).get("error_code") if isinstance(err, dict) else None
+    if code == "enforced_spend_limit_reached":
+        log.error("LLM task %s: Anthropic monthly spend cap reached; every AI tool fails until it is raised", task)
+        return LLMError("AI spend cap reached", retry=False)
+    log.warning("LLM task %s failed: %s", task, e)
+    return LLMError(f"AI call failed: {type(e).__name__}")
 
 
 def _parse(text: str) -> dict:
@@ -146,11 +187,14 @@ async def _fake_with_latency(fake: Callable[[], Any], task: str, queue_wait: Opt
     """LLM_FAKE_LATENCY_MS (load tests only): make fake answers take as long as real ones and go through the
     same concurrency guard, so a load test shows what the real Anthropic latency does to queues."""
     ms = settings.llm.fake_latency_ms
-    if ms <= 0:
+    fail = settings.llm.fake_fail_pct
+    if ms <= 0 and fail <= 0:
         return fake()
 
     async def slow():
-        await asyncio.sleep(ms / 1000)
+        await asyncio.sleep(ms / 1000 * random.uniform(0.5, 1.5))
+        if fail > 0 and random.random() * 100 < fail:
+            raise LLMError("AI call failed: fake vendor error (LLM_FAKE_FAIL_PCT)")
         return fake()
     return await _guarded(slow, task, **_wait_kw(queue_wait))
 
@@ -161,7 +205,7 @@ async def _complete_json(*, task, system, prompt, fake, model, max_tokens, image
     if m == "fake":
         return await _fake_with_latency(fake, task, queue_wait)
     if m == "off":
-        raise LLMError("AI is not configured (ANTHROPIC_API_KEY).")
+        raise LLMError("AI is not configured (ANTHROPIC_API_KEY).", retry=False)
     content: list = []
     for media, data in images or []:
         import base64
@@ -171,12 +215,15 @@ async def _complete_json(*, task, system, prompt, fake, model, max_tokens, image
     try:
         text = await _guarded(lambda: _call_text(model=model, max_tokens=max_tokens, system=system, content=content), task,
                               time_budget(max_tokens, timeout), **_wait_kw(queue_wait))
-        return _parse(text)
     except LLMError:
         raise
     except Exception as e:  # noqa: BLE001
-        log.warning("LLM task %s failed: %s", task, e)
-        raise LLMError(f"AI call failed: {type(e).__name__}") from e
+        raise vendor_error(task, e) from e
+    try:
+        return _parse(text)
+    except (LLMError, ValueError) as e:
+        log.warning("LLM task %s: reply was not JSON (%s)", task, e)
+        raise LLMError("AI reply was not JSON") from e
 
 
 async def complete_text(*, task: str, system: str, prompt: str, fake: Callable[[], str], model: str = "strong",
@@ -186,7 +233,7 @@ async def complete_text(*, task: str, system: str, prompt: str, fake: Callable[[
     if m == "fake":
         return await _fake_with_latency(fake, task, queue_wait)
     if m == "off":
-        raise LLMError("AI is not configured (ANTHROPIC_API_KEY).")
+        raise LLMError("AI is not configured (ANTHROPIC_API_KEY).", retry=False)
     try:
         text = await _guarded(lambda: _call_text(model=model, max_tokens=max_tokens, system=system, content=prompt), task,
                               time_budget(max_tokens), **_wait_kw(queue_wait))
@@ -194,8 +241,7 @@ async def complete_text(*, task: str, system: str, prompt: str, fake: Callable[[
     except LLMError:
         raise
     except Exception as e:  # noqa: BLE001
-        log.warning("LLM task %s failed: %s", task, e)
-        raise LLMError(f"AI call failed: {type(e).__name__}") from e
+        raise vendor_error(task, e) from e
 
 
 async def complete_chat(*, task: str, system: str, messages: list[dict], fake: Callable[[], str],
@@ -208,7 +254,7 @@ async def complete_chat(*, task: str, system: str, messages: list[dict], fake: C
     if m == "fake":
         return await _fake_with_latency(fake, task, queue_wait)
     if m == "off":
-        raise LLMError("AI is not configured (ANTHROPIC_API_KEY).")
+        raise LLMError("AI is not configured (ANTHROPIC_API_KEY).", retry=False)
     msgs = [{"role": x["role"], "content": str(x["content"])} for x in messages if x.get("content")]
 
     async def call():
@@ -222,8 +268,7 @@ async def complete_chat(*, task: str, system: str, messages: list[dict], fake: C
     except LLMError:
         raise
     except Exception as e:  # noqa: BLE001
-        log.warning("LLM task %s failed: %s", task, e)
-        raise LLMError(f"AI call failed: {type(e).__name__}") from e
+        raise vendor_error(task, e) from e
 
 
 async def complete_with_tools(*, task: str, system: str, prompt: str, tools: list[dict], model: str = "fast",
@@ -263,5 +308,5 @@ async def complete_with_tools(*, task: str, system: str, prompt: str, tools: lis
     except LLMError:
         raise
     except Exception as e:  # noqa: BLE001
-        log.warning("LLM task %s failed: %s", task, e)
-        raise LLMError(f"AI call failed: {type(e).__name__}: {str(e)[:200]}") from e
+        err = vendor_error(task, e)
+        raise (err if not err.retry else LLMError(f"AI call failed: {type(e).__name__}: {str(e)[:200]}")) from e

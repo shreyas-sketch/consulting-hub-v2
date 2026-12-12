@@ -10,6 +10,8 @@ os.environ["QA_MODE"] = "true"
 os.environ["COOKIE_SECURE"] = "false"
 os.environ["INPROCESS_SCHEDULER"] = "false"
 os.environ["ADMIN_PHONES"] = "+919000000002"
+os.environ["EVENT_DAY"] = "false"          # the event-day switch is on by default; tests turn it on where they test it
+os.environ["LLM_RETRY_PAUSE_S"] = "0"      # a failed AI attempt is tried again at once in tests
 
 import dotenv  # noqa: E402
 

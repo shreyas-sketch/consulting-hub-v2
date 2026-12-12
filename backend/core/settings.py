@@ -216,12 +216,32 @@ class _Llm:
         return env_float("LLM_QUEUE_WAIT_S", 15)
 
     @property
+    def member_queue_wait_s(self) -> float:     # a member's own request (a tool they pressed) waits this long for a slot
+        return env_float("LLM_MEMBER_QUEUE_WAIT_S", 150)
+
+    @property
+    def max_retries(self) -> int:               # Anthropic SDK retries on 429 / 529 / 5xx / connection errors
+        return max(0, env_int("LLM_MAX_RETRIES", 4))
+
+    @property
+    def tool_attempts(self) -> int:             # times a member's tool is run before "busy" (AI error or a failed check)
+        return max(1, env_int("LLM_TOOL_ATTEMPTS", 3))
+
+    @property
+    def retry_pause_s(self) -> float:           # pause before a tool's next attempt (with jitter, so retries spread out)
+        return env_float("LLM_RETRY_PAUSE_S", 2)
+
+    @property
     def timeout_s(self) -> float:
         return env_float("LLM_TIMEOUT_S", 45)
 
     @property
     def fake_latency_ms(self) -> int:           # load tests: make the fake behave like a slow vendor
         return env_int("LLM_FAKE_LATENCY_MS", 0)
+
+    @property
+    def fake_fail_pct(self) -> float:           # load tests: this share of fake calls fail like a vendor error
+        return env_float("LLM_FAKE_FAIL_PCT", 0)
 
 
 class _Gemini:

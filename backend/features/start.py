@@ -183,7 +183,7 @@ async def snapshot(body: SnapshotIn, user: dict = Depends(user_dep())):
         await db().snapshots.insert_one(doc)
         await events.track(db(), "snapshot_run", user_id=uid, props={"top_niche": opts[0]["niche"]})
         return _public(doc)
-    return await run_metered(db(), user, "start", work)
+    return await run_metered(db(), user, "start", work, retry=True)
 
 
 class ChooseIn(BaseModel):

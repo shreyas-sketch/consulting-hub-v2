@@ -171,7 +171,7 @@ async def check(body: CheckIn, user: dict = Depends(user_dep())):
         await db().linkedin_checks.insert_one(doc)
         await events.track(db(), "linkedin_checked", user_id=uid, props={"score": res["score"], "rewrites": bool(rewrites)})
         return _public(doc)
-    return await run_metered(db(), user, "linkedin", work)
+    return await run_metered(db(), user, "linkedin", work, retry=True)
 
 
 @router.get("")

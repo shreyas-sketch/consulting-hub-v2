@@ -48,7 +48,7 @@ RESERVED = {"admin", "api", "login", "register", "website", "test", "www", "home
 IMAGE_TYPES = {"image/png": "png", "image/jpeg": "jpg", "image/webp": "webp"}
 MAX_IMAGE = 5 * 1024 * 1024
 BUILD_STALE = timedelta(minutes=12)
-WRITERS = int(os.environ.get("SITE_WRITERS", "5"))   # per worker; the hub runs 2 workers, so 10 sites at once
+WRITERS = int(os.environ.get("SITE_WRITERS", "8"))   # per worker; the hub runs 2 workers, so 16 sites at once (2 AI calls each)
 MAX_ATTEMPTS = 3
 FAILED = "We could not write your website this time. Please try again."
 

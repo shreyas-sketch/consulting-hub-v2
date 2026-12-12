@@ -99,7 +99,7 @@ class CaseService:
                                props={"case_id": case_id, "score": doc["overall"], "live": case_id == live_id})
             return {"answer": schemas.answer(doc), "model_answer": c["model_answer"], "criteria": schemas.criteria()}
 
-        return await run_metered(self.db, user, "case", work)
+        return await run_metered(self.db, user, "case", work, retry=True)
 
 
 # ------------------------------------------------------------------------------- module-level API for other modules ----

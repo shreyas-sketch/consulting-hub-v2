@@ -453,7 +453,7 @@ async def make_review(files: list[UploadFile] = File(...), target: str = Form(""
         await db().li_reviews.insert_one(doc)
         await events.track(db(), "linkedin_reviewed", user_id=uid, props={"images": len(raw), "score": out["review"]["score"]})
         return _pub_review(doc)
-    return await run_metered(db(), user, "li_review", work, access="linkedin")
+    return await run_metered(db(), user, "li_review", work, access="linkedin", retry=True)
 
 
 class PlanIn(BaseModel):
@@ -488,7 +488,7 @@ async def make_plan(body: PlanIn, user: dict = Depends(user_dep())):
         await db().li_plans.insert_one(doc)
         await events.track(db(), "linkedin_plan_made", user_id=uid)
         return _pub_plan(doc)
-    return await run_metered(db(), user, "li_plan", work, access="linkedin")
+    return await run_metered(db(), user, "li_plan", work, access="linkedin", retry=True)
 
 
 class PostedIn(BaseModel):

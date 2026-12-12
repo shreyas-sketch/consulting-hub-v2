@@ -22,6 +22,7 @@ REFRESH_SECONDS = 30
 FLAGS: dict[str, tuple] = {
     "WHATSAPP_OTP": ("WhatsApp OTP", "Login", "Send login codes on WhatsApp (AiSensy). Off: SMS only.", False, ("OTP_WHATSAPP_ENABLED",)),
     "WEBINAR_TOOLS": ("Webinar tools for free accounts", "Webinar", "Let free accounts use each webinar tool once (Readiness Score, Niche Snapshot, live case, Meeting Brief, LinkedIn Review, LinkedIn Posts, Plan of Action).", True, ()),
+    "EVENT_DAY": ("Event day: only the event's tools", "Webinar", "Every account except the team's gets only the one-day event's tools, whatever its plan: Readiness Score, Niche Snapshot, Cases (the three frameworks and their proposals), LinkedIn Review, Goal Map, LinkedIn Posts, Meeting Brief and Plan of Action. The Presentation Builder and the Website tab are open to every account too, on any plan. Everything else is closed and left out of the menu, with no upgrade offered. Turn off after the event.", True, ()),
     "EVENT_QUESTIONNAIRE": ("Event questionnaire", "Webinar", "Send free accounts to the 11-question questionnaire straight after sign-up, until they submit it. Off: nobody is sent to it.", True, ()),
     "PRESENTATION_FOR_ALL": ("Presentation Builder for every plan that includes it", "Tools", "Off: only the team and the people opened in Admin › Members can use the Presentation Builder.", False, ()),
     "WEBSITE_FOR_ALL": ("Website tab for every account", "Tools", "Off: only the team and the people opened in Admin › Members can build or change a website (sites already live stay live).", False, ()),
