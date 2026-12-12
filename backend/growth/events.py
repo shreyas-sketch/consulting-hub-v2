@@ -63,6 +63,7 @@ EVENTS: dict[str, str] = {
     "admin_tool_closed": "Admin closed a team-opened tool for a member (props.feature, by)",
     "admin_user_deleted": "Admin deleted a person and all their data (user_id = the admin; props.records)",
     "admin_signup_unlock": "Admin unlocked a sign-up day lock (props.date, unlocked)",
+    "admin_restore_since": "Admin restored revoked members who signed up on or after a day (props.date, restored, open_tools)",
     "share_clicked": "Share tapped (props.surface) — client",
     # messages
     "message_sent": "Inbox alert written (props.kind)",

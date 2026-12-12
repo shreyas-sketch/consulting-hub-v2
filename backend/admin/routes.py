@@ -412,6 +412,51 @@ async def signup_unlock(body: SignupLockIn, admin: dict = Admin):
     return {"unlocked": r.modified_count, **(await _signup_day(body.date))}
 
 
+# ------------------------------------------------------------ restore revoked sign-ups since a day ----
+# Gives access back to every member (not coaches or admins) who signed up on or after a day (India time) and is
+# revoked now, whether a day lock or the team by hand revoked them, and opens the team-opened tools for each of them
+# (Presentation Builder and Website tab), so they keep them when the event-day switch goes off. The preview lists
+# who and how they were locked; the admin can leave out the ones revoked by hand.
+class RestoreIn(BaseModel):
+    date: date
+    ids: list[str] = Field(default_factory=list, max_length=20000)
+    open_tools: bool = True
+
+
+async def _revoked_since(day: date) -> dict:
+    start, _ = _ist_day(day)
+    rows = []
+    async for u in db().users.find({"created_at": {"$gte": start}, "status": "revoked"}).sort("created_at", 1):
+        if (u.get("role") or "user") != "user":
+            continue
+        rows.append({"id": str(u["_id"]), "name": u.get("name"), "phone": u.get("phone"), "email": u.get("email"),
+                     "created_at": iso(u.get("created_at")), "lock_day": u.get("lock_batch"),
+                     "by_hand": not u.get("lock_batch")})
+    return {"date": day.isoformat(), "revoked": rows, "tools": [plans.FEATURE_NAMES[f] for f in plans.TEAM_TOOLS]}
+
+
+@router.get("/users/restore-since")
+async def restore_since_preview(day: date = Query(..., alias="date"), _: dict = Admin):
+    return await _revoked_since(day)
+
+
+@router.post("/users/restore-since")
+async def restore_since(body: RestoreIn, admin: dict = Admin):
+    """Restores the members the admin saw in the preview (ids), re-checked now: only ones still revoked and in range."""
+    still = {r["id"] for r in (await _revoked_since(body.date))["revoked"]}
+    ids = [i for i in (oid(x) for x in body.ids if x in still) if i]
+    if not ids:
+        raise BadRequest("No revoked members from that day on to restore.", code="none")
+    update: dict = {"$set": {"status": "active", "restored_at": utcnow(), "restored_by": str(admin["_id"])},
+                    "$unset": {"lock_batch": "", "locked_at": "", "locked_by": ""}}
+    if body.open_tools:
+        update["$addToSet"] = {"opened_tools": {"$each": list(plans.TEAM_TOOLS)}}
+    r = await db().users.update_many({"_id": {"$in": ids}, "status": "revoked"}, update)
+    await events.track(db(), "admin_restore_since", user_id=str(admin["_id"]),
+                       props={"date": body.date.isoformat(), "restored": r.modified_count, "open_tools": body.open_tools})
+    return {"restored": r.modified_count, **(await _revoked_since(body.date))}
+
+
 @router.get("/users/{user_id}")
 async def user_detail(user_id: str, _: dict = Admin):
     u = await _user(user_id)
