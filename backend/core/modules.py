@@ -19,7 +19,7 @@ from dataclasses import dataclass
 from types import ModuleType
 
 PLATFORM = ("auth", "accounts.routes", "misc_routes", "notify.service", "billing.routes", "jobs.routes",
-            "admin.routes", "media", "growth.events")
+            "admin.routes", "admin.activity", "media", "growth.events")
 
 # Event: coaches and their attendees (Admin › Coaches, the coach area)
 EVENT = ("features.coaching",)
