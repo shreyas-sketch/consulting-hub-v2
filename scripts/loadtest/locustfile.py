@@ -145,11 +145,11 @@ class Member(HttpUser):
 
     @task(1)
     def deck(self):
-        r = self._metered("/api/decks", {"source": "text", "title": "Cutting wastage in FMCG plants",
-                                         "audience": "Plant heads",
-                                         "notes": "Wastage is 6% of output. Target 3% in 90 days. Three levers: "
-                                                  "ordering, cold chain, shift handover."},
-                          "deck make (AI + render)")
+        if not getattr(self, "fw_proposal", False):     # decks are made from a framework proposal (for now the only source)
+            self.client.put("/api/frameworks/concentration-risk/response", name="framework answer",
+                            json={"percents": [60, 30, 10], "recommendation": "wait", "reason": "60% of revenue depends on one client.", "target_pct": 35, "months": 12})
+            self.fw_proposal = self._metered("/api/frameworks/concentration-risk/proposal", {}, "framework proposal (AI)").ok
+        r = self._metered("/api/decks", {"source": "framework", "id": "concentration-risk"}, "deck make (AI + render)")
         if r.ok and (r.json() or {}).get("id"):
             did = r.json()["id"]
             self.client.get(f"/api/decks/{did}/file?kind=pptx", name="deck download pptx")

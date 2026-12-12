@@ -13,6 +13,13 @@ from features import deck_shapes as ds
 from features import decks
 
 
+@pytest.fixture(autouse=True)
+def _all_sources_open(monkeypatch):
+    """These tests cover the sources closed for now (notes, case, brief): they still work for decks made before."""
+    from features import decks
+    monkeypatch.setattr(decks, "OPEN_SOURCES", ("text", "case", "brief", "framework"))
+
+
 def _types(slide: dict) -> set:
     return {it["t"] for it in slide["items"]}
 

@@ -1,9 +1,17 @@
 """The Presentation Builder and the Website tab are opened by the team: closed to every member until an admin opens
 them for that person (Admin › Members) or turns on the tool's switch (Admin › Switches). Admins always have them."""
+import pytest
 from conftest import qa_login, run
 
 import plans
 from core import flags
+
+
+@pytest.fixture(autouse=True)
+def _all_sources_open(monkeypatch):
+    """These tests cover the sources closed for now (notes, case, brief): they still work for decks made before."""
+    from features import decks
+    monkeypatch.setattr(decks, "OPEN_SOURCES", ("text", "case", "brief", "framework"))
 
 SITE = {"slug": "rajesh-test", "answers": {"what_you_do": "I help grocery chains cut wastage.", "services": "Review - ₹1 lakh",
                                            "proof": "", "about": "18 years in retail.", "email": "r@example.com",

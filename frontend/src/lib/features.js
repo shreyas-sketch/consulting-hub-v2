@@ -17,7 +17,7 @@ export const FEATURES = {
   my_website: { name: "Website", what: "A live 4-page website for your practice, written from your niche and designed for your industry.", plan: "free", to: "/app/website" },
   // ₹1,999 plan
   linkedin_improve: { name: "LinkedIn rewrites", what: "New headline options, an About section and post ideas written around your niche.", plan: "member", to: "/app/linkedin" },
-  presentation: { name: "Presentation Builder", what: "Turn a case, a brief or your notes into a client-ready deck.", plan: "member", to: "/app/decks" },
+  presentation: { name: "Presentation Builder", what: "Turn a framework proposal from Cases into a visual, client-ready deck.", plan: "member", to: "/app/decks" },
   visuals: { name: "Visual Builder", what: "Frameworks, charts and mind maps for your slides and posts.", plan: "member", to: "/app/visuals" },
   listen: { name: "Listen mode", what: "Hear the weekly case and your briefs as audio on the go.", plan: "member", to: "/app/listen" },
   doc_reader: { name: "Doc Reader", what: "Upload reports and documents, then ask questions about them.", plan: "member", to: "/app/docs" },

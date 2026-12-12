@@ -57,7 +57,7 @@ Free counts are once for life. Paid counts are per month and reset on the 1st (I
 
 - **Weekly Case:** a new case every Monday from real Indian business news (up to 8 cases a month).
 - **LinkedIn rewrites:** AI rewrites of your headline and About section.
-- **Presentation Builder:** turn a case, a brief or your notes into a deck. Download it as PowerPoint or PDF, or present it from the app. 2 decks a month.
+- **Presentation Builder:** for now, pick one of the three frameworks from Cases and its proposal becomes a visual deck: the proposal's story slide by slide, with the framework itself drawn from your answers (the Market-Fit Venn, the revenue-share donut or the Growth Compass). Download it as PowerPoint or PDF, or present it from the app. 2 decks a month. (Notes, a solved case and a Meeting Brief are switched off for now; `OPEN_SOURCES` in `backend/features/decks.py` brings them back.)
 - **Visual Builder:** frameworks, processes and charts as images. 10 a month.
 - **Website Builder:** a consulting website written from your niche; 1 page on this plan. Edit it, publish it, get messages from visitors.
 - **Listen mode:** hear the weekly case and your briefs as audio. 5 a month.
