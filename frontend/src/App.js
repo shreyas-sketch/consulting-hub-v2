@@ -59,6 +59,7 @@ function MemberGate({ children }) {
   const check = !!user && (user.role || "user") === "user" && plan?.plan === "free";
   const q = useQuestionnaire({ enabled: check });
   if (user?.role === "coach") return <Navigate to="/coach" replace />;
+  if (user?.role === "viewer") return <Navigate to="/admin/activity" replace />;
   if (!check) return children;
   if (q.isLoading) return <div className="min-h-screen grid place-items-center"><Spinner /></div>;
   if (q.data?.due) return <Navigate to="/app/questionnaire" replace />;
