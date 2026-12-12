@@ -298,6 +298,86 @@ function SignupLock({ onClose }) {
   );
 }
 
+// Give access back to every member who signed up on or after a day and is revoked now (a day lock or by hand), and open
+// the Presentation Builder and Website tab for each. Preview first; the ones revoked by hand can be left out.
+function RestoreSince({ onClose }) {
+  const qc = useQueryClient();
+  const [day, setDay] = useState(istYesterday());
+  const [hand, setHand] = useState(true);
+  const [tools, setTools] = useState(true);
+  const [sure, setSure] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState("");
+  const [err, setErr] = useState("");
+  const key = ["admin", "restore-since", day];
+  const q = useQuery({ queryKey: key, queryFn: async () => (await api.get("/admin/users/restore-since", { params: { date: day } })).data, enabled: Boolean(day) });
+  const d = q.data;
+  const rows = (d?.revoked || []).filter((r) => hand || !r.by_hand);
+  const byHand = (d?.revoked || []).filter((r) => r.by_hand).length;
+  const act = async () => {
+    setBusy(true); setErr(""); setMsg("");
+    try {
+      const { data } = await api.post("/admin/users/restore-since", { date: day, ids: rows.map((r) => r.id), open_tools: tools });
+      qc.setQueryData(key, data);
+      qc.invalidateQueries({ queryKey: ["admin", "users"] });
+      setMsg(`${data.restored} accounts can log in again${tools ? `, with ${(data.tools || []).join(" and ")} open` : ""}.`);
+    } catch (e) {
+      setErr(apiError(e));
+    } finally {
+      setBusy(false); setSure(false);
+    }
+  };
+  return (
+    <Sheet open onClose={onClose} title="Restore revoked sign-ups" wide>
+      <div className="space-y-4">
+        <p className="text-[14px] text-bz-muted">Gives access back to every member who signed up <b className="text-bz-ink">on or after</b> this day (India time) and is revoked now, and opens the Presentation Builder and Website for them, so they keep both after the event. Coaches and admins are never touched.</p>
+        <Field label="Signed up from">
+          <Input type="date" value={day} onChange={(e) => { setDay(e.target.value); setSure(false); setMsg(""); }} className="sm:max-w-[220px]" data-testid="restore-since-date" />
+        </Field>
+        {q.isLoading && <Skeleton lines={3} />}
+        {q.isError && <p className="text-sm text-bz-miss">{apiError(q.error)}</p>}
+        {d && (
+          <>
+            <div className="flex flex-wrap gap-2 text-[13px]">
+              <Chip tone="gold" data-testid="restore-since-count">{rows.length} to restore</Chip>
+              <Chip>{d.revoked.length - byHand} locked by sign-up day</Chip>
+              <Chip>{byHand} revoked by hand</Chip>
+            </div>
+            <label className="flex items-center gap-2 text-[14px]">
+              <input type="checkbox" className="w-5 h-5 accent-[rgb(29_78_216)]" checked={hand} onChange={(e) => { setHand(e.target.checked); setSure(false); }} data-testid="restore-since-hand" />
+              Include the {byHand} revoked by hand
+            </label>
+            <label className="flex items-center gap-2 text-[14px]">
+              <input type="checkbox" className="w-5 h-5 accent-[rgb(29_78_216)]" checked={tools} onChange={(e) => { setTools(e.target.checked); setSure(false); }} data-testid="restore-since-tools" />
+              Also open the Presentation Builder and Website for them
+            </label>
+            {rows.length > 0 && (
+              <div className="max-h-[300px] overflow-y-auto border border-bz-line rounded-bzbtn">
+                <Table rows={rows} cols={[
+                  { key: "name", label: "Name" },
+                  { key: "phone", label: "Phone" },
+                  { key: "created_at", label: "Joined", render: (r) => dt(r.created_at) },
+                  { key: "how", label: "Locked", render: (r) => (r.by_hand ? "By hand" : `Sign-up day ${r.lock_day}`) },
+                ]} />
+              </div>
+            )}
+            {rows.length > 0 && (
+              <div className="flex flex-wrap gap-2 items-center">
+                {sure
+                  ? <Button loading={busy} onClick={act} data-testid="restore-since-confirm">Yes, restore {rows.length} accounts</Button>
+                  : <Button onClick={() => setSure(true)} data-testid="restore-since-button">Restore these {rows.length} accounts</Button>}
+                {sure && <Button variant="small" onClick={() => setSure(false)}>Cancel</Button>}
+              </div>
+            )}
+          </>
+        )}
+        {msg && <p className="text-sm font-semibold text-bz-gold" role="status" data-testid="restore-since-done">{msg}</p>}
+        {err && <p className="text-sm text-bz-miss" role="alert">{err}</p>}
+      </div>
+    </Sheet>
+  );
+}
+
 export default function Users({ initialQ = "" }) {
   const [q, setQ] = useState(initialQ);
   const [term, setTerm] = useState(initialQ);
@@ -305,6 +385,7 @@ export default function Users({ initialQ = "" }) {
   const [page, setPage] = useState(1);
   const [sel, setSel] = useState(null);
   const [lockOpen, setLockOpen] = useState(false);
+  const [restoreOpen, setRestoreOpen] = useState(false);
   const [pageSize, setPageSize] = useState(0);
   useEffect(() => { const t = setTimeout(() => { setTerm(q.trim()); setPage(1); }, 300); return () => clearTimeout(t); }, [q]);
   const list = useAdmin("users", { q: term || undefined, plan: plan || undefined, page });
@@ -329,6 +410,13 @@ export default function Users({ initialQ = "" }) {
           <p className="text-[13px] text-bz-muted">Lock every free account that signed up on a chosen day. Preview the list first; you can unlock the day later.</p>
         </div>
         <Button variant="secondary" className="shrink-0" onClick={() => setLockOpen(true)} data-testid="admin-signup-lock-open">Lock sign-ups…</Button>
+      </Card>
+      <Card className="flex flex-col sm:flex-row sm:items-center gap-3 justify-between">
+        <div>
+          <p className="font-bold text-[15px]">Restore revoked sign-ups</p>
+          <p className="text-[13px] text-bz-muted">Give access back to everyone revoked who signed up from a chosen day, and open the Presentation Builder and Website for them.</p>
+        </div>
+        <Button variant="secondary" className="shrink-0" onClick={() => setRestoreOpen(true)} data-testid="admin-restore-since-open">Restore sign-ups…</Button>
       </Card>
       <div className="flex flex-col sm:flex-row gap-2">
         <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search phone or name" className="sm:max-w-sm" data-testid="admin-user-search" />
@@ -361,6 +449,7 @@ export default function Users({ initialQ = "" }) {
       </AdminLoadable>
       {sel && <Detail id={sel} onClose={() => setSel(null)} />}
       {lockOpen && <SignupLock onClose={() => setLockOpen(false)} />}
+      {restoreOpen && <RestoreSince onClose={() => setRestoreOpen(false)} />}
     </div>
   );
 }

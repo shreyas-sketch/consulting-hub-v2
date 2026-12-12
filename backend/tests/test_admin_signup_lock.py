@@ -47,3 +47,49 @@ def test_signup_lock_is_admin_only(client):
     login(client)
     assert client.get("/api/admin/users/signup-lock", params={"date": DAY}).status_code == 403
     assert client.post("/api/admin/users/signup-lock", json={"date": DAY, "ids": []}).status_code == 403
+
+
+def test_restore_revoked_signups_since_a_day_and_open_both_builders(client, mdb, monkeypatch):
+    monkeypatch.delenv("PRESENTATION_FOR_ALL", raising=False)
+    monkeypatch.delenv("WEBSITE_FOR_ALL", raising=False)
+    locked = _member(client, mdb, "9876500011", "Day Locked", IN_DAY)
+    later = _member(client, mdb, "9876500012", "Locked Later", datetime(2026, 12, 12, 6, 0, tzinfo=timezone.utc))
+    by_hand = _member(client, mdb, "9876500013", "Revoked By Hand", EARLY_IST)
+    before = _member(client, mdb, "9876500014", "Joined Before", DAY_BEFORE)
+    fine = _member(client, mdb, "9876500015", "Never Locked", IN_DAY)
+
+    qa_login(client, role="admin")
+    client.post("/api/admin/users/signup-lock", json={"date": DAY, "ids": [locked]})
+    client.post("/api/admin/users/signup-lock", json={"date": "2026-12-12", "ids": [later]})
+    for uid in (by_hand, before):
+        client.post(f"/api/admin/users/{uid}/status", json={"status": "revoked"})
+
+    p = client.get("/api/admin/users/restore-since", params={"date": DAY}).json()
+    rows = {r["id"]: r for r in p["revoked"]}
+    assert set(rows) == {locked, later, by_hand}                      # not the one who joined before, not the active one
+    assert rows[locked]["lock_day"] == DAY and rows[by_hand]["by_hand"] is True
+    assert p["tools"] == ["Presentation Builder", "Website"]
+
+    r = client.post("/api/admin/users/restore-since", json={"date": DAY, "ids": [locked, later, by_hand, before, fine]})
+    assert r.status_code == 200 and r.json()["restored"] == 3 and r.json()["revoked"] == []
+    for uid in (locked, later, by_hand):
+        u = run(mdb.users.find_one({"name": {"$in": ["Day Locked", "Locked Later", "Revoked By Hand"]}, "_id": __import__("bson").ObjectId(uid)}))
+        assert u["status"] == "active" and set(u["opened_tools"]) == {"presentation", "my_website"} and "lock_batch" not in u
+    assert run(mdb.users.find_one({"name": "Joined Before"}))["status"] == "revoked"
+    assert "opened_tools" not in run(mdb.users.find_one({"name": "Never Locked"}))
+    assert client.post("/api/admin/users/restore-since", json={"date": DAY, "ids": [locked]}).status_code == 400
+
+    qa_login(client, phone="9876500011")                                # back in, with both builders open on a free account
+    me = client.get("/api/auth/me").json()
+    assert me["plan"]["features"]["presentation"] and me["plan"]["features"]["my_website"] and me["plan"]["team_locked"] == []
+
+
+def test_restore_can_leave_out_the_tools_and_is_admin_only(client, mdb):
+    a = _member(client, mdb, "9876500021", "Locked", IN_DAY)
+    qa_login(client, role="admin")
+    client.post("/api/admin/users/signup-lock", json={"date": DAY, "ids": [a]})
+    r = client.post("/api/admin/users/restore-since", json={"date": DAY, "ids": [a], "open_tools": False})
+    assert r.json()["restored"] == 1 and "opened_tools" not in run(mdb.users.find_one({"name": "Locked"}))
+    login(client, phone="9876500022")
+    assert client.get("/api/admin/users/restore-since", params={"date": DAY}).status_code == 403
+    assert client.post("/api/admin/users/restore-since", json={"date": DAY, "ids": [a]}).status_code == 403
