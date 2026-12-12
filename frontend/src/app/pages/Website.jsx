@@ -138,7 +138,7 @@ function StartScreen({ d }) {
               <li><span className="text-bz-muted">Offer Card: </span>{k.offer ? "yes, its name and fee go on your Services" : "none yet"}</li>
               <li><span className="text-bz-muted">Career stories: </span>{k.stories ? `${k.stories}, they become your case studies` : "none yet"}</li>
             </ul>
-            {thin && <Note className="mt-3">Your Starting Point isn't done yet. Do it first for a sharper site, or tell the AI about yourself below.</Note>}
+            {thin && <Note className="mt-3">Your Niche Snapshot isn't done yet. Do it first for a sharper site, or tell the AI about yourself below.</Note>}
             <Note className="mt-3">The AI never makes up clients or numbers. Where it needs one, it leaves a marked spot for you to fill in.</Note>
           </Card>
           <Card>
@@ -866,7 +866,7 @@ function RebuildCard({ d }) {
         <div className="flex flex-col sm:flex-row sm:items-center gap-3 justify-between">
           <div>
             <p className="font-bold text-[15px]">Start the writing again</p>
-            <p className="text-[13px] text-bz-muted">Useful after you update your Starting Point, Offer Card or career stories. Uses one AI edit.</p>
+            <p className="text-[13px] text-bz-muted">Useful after you update your Niche Snapshot, Offer Card or career stories. Uses one AI edit.</p>
             <UsageLine usage={usage} what="website AI edits" className="mt-1" />
           </div>
           <Button variant="ai" onClick={rebuild} data-testid="site-rebuild">Write it again</Button>

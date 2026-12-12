@@ -29,6 +29,7 @@ from pydantic import BaseModel, Field
 
 import indexes
 import media
+import plans
 from core.deps import user_dep
 from core.errors import BadRequest, Conflict, Forbidden, InvalidInput, Locked, NotFound, TooManyRequests
 from growth import events
@@ -133,6 +134,13 @@ async def _need_mentee(user: dict, what: str) -> None:
         raise Locked(f"{what} are part of the L2 Mentorship.", feature="website_extras", plan_needed="l2")
 
 
+async def _open(user: dict = Depends(user_dep())) -> dict:
+    """Building or changing a website: only while the team has the Website tab open for this person (Admin ›
+    Members › Open tools, or Admin › Switches › "Website tab for every account"). Live sites stay live."""
+    await plans.require(db(), user, "my_website")
+    return user
+
+
 # ---------------------------------------------------------------------------------------------------- member ----
 @router.get("/my-website")
 async def my_website(user: dict = Depends(user_dep())):
@@ -152,7 +160,7 @@ async def slug_available(slug: str = "", user: dict = Depends(user_dep())):
 
 
 @router.post("/my-website/build")
-async def build_website(body: BuildIn, user: dict = Depends(user_dep())):
+async def build_website(body: BuildIn, user: dict = Depends(_open)):
     slug = S.clean_slug(body.slug)
     problem = S.slug_problem(slug)
     if problem:
@@ -189,7 +197,7 @@ async def build_website(body: BuildIn, user: dict = Depends(user_dep())):
 
 
 @router.post("/my-website/asset/{kind}")
-async def upload_asset(kind: str, file: UploadFile = File(...), user: dict = Depends(user_dep())):
+async def upload_asset(kind: str, file: UploadFile = File(...), user: dict = Depends(_open)):
     if kind not in ("photo", "logo"):
         raise NotFound("Unknown upload.")
     if file.content_type not in S.IMAGE_TYPES:
@@ -209,7 +217,7 @@ async def upload_asset(kind: str, file: UploadFile = File(...), user: dict = Dep
 
 
 @router.delete("/my-website/asset/{kind}")
-async def remove_asset(kind: str, user: dict = Depends(user_dep())):
+async def remove_asset(kind: str, user: dict = Depends(_open)):
     if kind not in ("photo", "logo"):
         raise NotFound("Unknown upload.")
     doc = await _mine(user)
@@ -220,7 +228,7 @@ async def remove_asset(kind: str, user: dict = Depends(user_dep())):
 
 
 @router.post("/my-website/visibility")
-async def set_visibility(body: VisibilityIn, user: dict = Depends(user_dep())):
+async def set_visibility(body: VisibilityIn, user: dict = Depends(_open)):
     doc = await _mine(user)
     if not doc or not doc.get("pages"):
         raise BadRequest("Build your website first.", code="no_site")
@@ -231,7 +239,7 @@ async def set_visibility(body: VisibilityIn, user: dict = Depends(user_dep())):
 
 
 @router.post("/my-website/pages")
-async def add_page(body: PageIn, user: dict = Depends(user_dep())):
+async def add_page(body: PageIn, user: dict = Depends(_open)):
     await _need_mentee(user, "Extra pages")
     if body.key not in sp.PAGE_TYPES:
         raise InvalidInput("Choose a page from the list.", code="key")
@@ -259,7 +267,7 @@ async def add_page(body: PageIn, user: dict = Depends(user_dep())):
 
 
 @router.delete("/my-website/pages/{key}")
-async def remove_page(key: str, user: dict = Depends(user_dep())):
+async def remove_page(key: str, user: dict = Depends(_open)):
     doc = await _mine(user)
     if not doc or key not in sp.PAGE_TYPES or key not in (doc.get("extra") or {}):
         raise NotFound("Page not found.")
@@ -269,7 +277,7 @@ async def remove_page(key: str, user: dict = Depends(user_dep())):
 
 
 @router.post("/my-website/colours")
-async def different_colours(user: dict = Depends(user_dep())):
+async def different_colours(user: dict = Depends(_open)):
     """Next colour set of the member's industry that no site in that industry or on that template has, and this site has not had."""
     from pymongo.errors import DuplicateKeyError
     doc = await _mine(user)
@@ -294,7 +302,7 @@ async def different_colours(user: dict = Depends(user_dep())):
 
 
 @router.get("/my-website/employz")
-async def employz_code(origin: str = "", user: dict = Depends(user_dep())):
+async def employz_code(origin: str = "", user: dict = Depends(_open)):
     await _need_mentee(user, "The Employz.ai code and extra pages")
     if not (re.fullmatch(r"https://[A-Za-z0-9.-]+(:\d+)?", origin) or re.fullmatch(r"http://(localhost|127\.0\.0\.1)(:\d+)?", origin)):
         raise BadRequest("Open this page from the hub's own address.", code="origin")

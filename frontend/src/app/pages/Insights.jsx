@@ -160,7 +160,7 @@ export default function Insights() {
           {busy ? <AiFrame title="Industry Insight Pack"><Thinking label={`Reading this month's news on ${value}`} /></AiFrame> : (
             <Card>
               <form onSubmit={run} noValidate className="space-y-3">
-                <Field label="Industry" hint={list.data?.industry ? "From your Starting Point. Change it if you like." : "For example: FMCG, auto components, private hospitals."}>
+                <Field label="Industry" hint={list.data?.industry ? "From your Niche Snapshot. Change it if you like." : "For example: FMCG, auto components, private hospitals."}>
                   <Input value={value} onChange={(e) => setIndustry(e.target.value)} maxLength={80} placeholder="e.g. FMCG distribution" data-testid="insight-industry" />
                 </Field>
                 <ErrorLine>{err}</ErrorLine>

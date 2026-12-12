@@ -56,7 +56,7 @@ def monthly_value(plan: str, period: str) -> float:
 FEATURES: dict[str, dict] = {
     # webinar tools — free accounts get one go each
     "readiness": {"min": "free", "name": "Readiness Score"},
-    "start": {"min": "free", "name": "Starting Point"},
+    "start": {"min": "free", "name": "Niche Snapshot"},
     "case": {"min": "free", "name": "Weekly Case"},
     "frameworks": {"min": "free", "name": "Frameworks with Akshat"},
     "brief": {"min": "free", "name": "Meeting Brief"},
@@ -101,6 +101,27 @@ FEATURES: dict[str, dict] = {
     "events": {"min": "l2", "name": "L2 events"},
 }
 FEATURE_MIN = {k: v["min"] for k, v in FEATURES.items()}
+
+# Tools the team opens person by person (Admin › Members › "Open tools"), unless its switch in Admin › Switches opens it
+# to every plan that includes it. The team (admins) always has them.
+TEAM_TOOLS = {"presentation": "PRESENTATION_FOR_ALL", "my_website": "WEBSITE_FOR_ALL"}
+
+
+def team_rule(user, feature: str) -> Optional[bool]:
+    """True: opened for this person (any plan). False: closed by the team. None: the plan decides."""
+    sw = TEAM_TOOLS.get(feature)
+    if not sw or not isinstance(user, dict):
+        return None
+    if user.get("role") == "admin" or feature in (user.get("opened_tools") or []):
+        return True
+    from core.flags import is_on
+    return None if is_on(sw) else False
+
+
+def team_locked_error(feature: str) -> HTTPException:
+    from core.errors import Forbidden
+    return Forbidden(f"{FEATURE_NAMES.get(feature, feature)} is opened by the team. Ask your coach if you need it.",
+                     code="team_locked")
 FEATURE_NAMES = {k: v["name"] for k, v in FEATURES.items()}
 
 # Monthly limits (None = no limit, fair use applies). Free = once for life (the webinar go).
@@ -360,9 +381,17 @@ async def plan_info(db, user: dict) -> dict:
     plan = ep["plan"]
     u = await db.usage.find_one({"_id": usage_key(_uid(user), plan)}) or {}
     from billing.l2 import l2_status
+    rules = {f: team_rule(user, f) for f in TEAM_TOOLS}
+    limits = {f: {"used": int(u.get(f, 0)), "limit": limit_for(f, plan), "once": plan == "free"} for f in LIMITS}
+    for f, rule in rules.items():                    # opened by the team on a plan without it: that plan's allowance
+        if rule is True and f in LIMITS and not plan_allows(plan, f):
+            p2 = FEATURE_MIN[f]
+            u2 = await db.usage.find_one({"_id": usage_key(_uid(user), p2)}) or {}
+            limits[f] = {"used": int(u2.get(f, 0)), "limit": limit_for(f, p2), "once": False}
     return {**ep, "label": LABELS[plan], "l2": l2_status(user),
-            "features": {f: plan_allows(plan, f) for f in FEATURE_MIN},
-            "limits": {f: {"used": int(u.get(f, 0)), "limit": limit_for(f, plan), "once": plan == "free"} for f in LIMITS}}
+            "features": {f: (rules[f] if rules.get(f) is not None else plan_allows(plan, f)) for f in FEATURE_MIN},
+            "team_locked": [f for f, r in rules.items() if r is False],
+            "limits": limits}
 
 
 def needed_for(feature: str) -> str:
@@ -378,6 +407,12 @@ def locked_error(feature: str, plan_needed: Optional[str] = None) -> HTTPExcepti
 async def require(db, user: dict, feature: str) -> str:
     """Returns the plan; raises 403 locked if the plan doesn't include the feature."""
     plan = (await effective_plan(db, user))["plan"]
+    rule = team_rule(user, feature)
+    if rule is False:
+        await events.track(db, "locked_hit", user_id=_uid(user), props={"feature": feature, "plan": plan, "team": True})
+        raise team_locked_error(feature)
+    if rule is True and not plan_allows(plan, feature):
+        return FEATURE_MIN[feature]                  # opened by the team: counted as on the plan that includes it
     if not plan_allows(plan, feature):
         await events.track(db, "locked_hit", user_id=_uid(user), props={"feature": feature, "plan": plan})
         raise locked_error(feature)

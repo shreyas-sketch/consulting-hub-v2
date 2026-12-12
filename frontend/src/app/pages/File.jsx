@@ -50,7 +50,7 @@ export default function File() {
             <div className="space-y-4 print-plain">
               <Card>
                 <Label>{user?.name || "Consultant"} · {hdate(new Date().toISOString())}</Label>
-                {k.consultant_title ? <p className="text-[24px] font-display font-[500] leading-tight">{k.consultant_title}</p> : <p className="text-[18px] font-bold">Pick a niche in Starting Point to complete your profile.</p>}
+                {k.consultant_title ? <p className="text-[24px] font-display font-[500] leading-tight">{k.consultant_title}</p> : <p className="text-[18px] font-bold">Pick a niche in Niche Snapshot to complete your profile.</p>}
                 <dl className="mt-3">
                   <Row k="Niche" v={k.niche} />
                   <Row k="Value proposition" v={k.value_proposition} />

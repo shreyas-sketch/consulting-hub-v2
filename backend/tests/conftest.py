@@ -26,6 +26,18 @@ def mdb():
 
 
 @pytest.fixture(autouse=True)
+def _team_tools_open(request, monkeypatch):
+    """Tests written before the team-opened tools (Presentation Builder, Website tab) run with both open to every plan
+    that includes them, as the app was then. test_team_tools.py tests the closed default."""
+    if request.module.__name__.rsplit(".", 1)[-1] != "test_team_tools":
+        monkeypatch.setenv("PRESENTATION_FOR_ALL", "1")
+        monkeypatch.setenv("WEBSITE_FOR_ALL", "1")
+    else:
+        monkeypatch.delenv("PRESENTATION_FOR_ALL", raising=False)
+        monkeypatch.delenv("WEBSITE_FOR_ALL", raising=False)
+
+
+@pytest.fixture(autouse=True)
 def _reset_caches():
     import appsettings
     from billing.razorpay_client import FakeRazorpay

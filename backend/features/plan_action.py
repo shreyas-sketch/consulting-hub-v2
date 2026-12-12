@@ -119,7 +119,7 @@ async def gather(d, user: dict) -> dict:
     gm = goal_map(g) if g else None
     add("goal", "Income goal", f"{inr(g['monthly_goal_inr'])} a month" if g else None,
         f"{gm['clients_per_month']} client{'s' if gm['clients_per_month'] != 1 else ''} a month at {inr(g['fee_inr'])} each" if gm else "",
-        "/app/start")
+        "/app/goal-map")
 
     w = await latest_week(d, uid)
     week_of = date.fromisoformat(w["start_date"]).strftime("%-d %b") if w and w.get("start_date") else ""
@@ -164,7 +164,7 @@ def default_plan(have: dict) -> dict:
     """The plan without AI: still specific where it can be (the niche, the goal)."""
     niche = have.get("niche")
     goal = have.get("goal")
-    s = (f"You start with a clear niche: {niche}. " if niche else "Your first job is to settle your niche in Starting Point. ")
+    s = (f"You start with a clear niche: {niche}. " if niche else "Your first job is to settle your niche in Niche Snapshot. ")
     if goal:
         s += f"Your goal of {inr(goal['monthly_goal_inr'])} a month means {goal['clients_per_month']} client(s) at {inr(goal['fee_inr'])}. "
     s += "Build the pieces below in order, a few hours a week alongside your job."

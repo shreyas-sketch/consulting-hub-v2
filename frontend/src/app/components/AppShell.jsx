@@ -23,15 +23,17 @@ import { Spinner } from "./ui";
 
 export const NAV_MAIN = [
   { to: "/app", key: "home", label: "Home", sub: "Where you are and what's next", icon: Home, end: true },
+  // In the order of the event day, named as on the event slides.
   { to: "/app/readiness", key: "readiness", label: "Readiness Score", sub: "Six skills, out of 60", icon: Gauge, feature: "readiness" },
-  { to: "/app/start", key: "start", label: "Starting Point", sub: "Your niche and your numbers", icon: Target, feature: "start" },
+  { to: "/app/start", key: "start", label: "Niche Snapshot", sub: "Your niche, with the EDE framework", icon: Target, feature: "start" },
   { to: "/app/cases", key: "cases", label: "Cases", sub: "Solve it, get a score", icon: ClipboardList, feature: "case" },
-  { to: "/app/brief", key: "brief", label: "Meeting Brief", sub: "Prepare for any company", icon: BriefcaseBusiness, feature: "brief" },
   { to: "/app/linkedin", key: "linkedin", label: "LinkedIn Review", sub: "Your profile through a client's eyes", icon: IdCard, feature: "linkedin" },
+  { to: "/app/goal-map", key: "goal", label: "Goal Map", sub: "Your income goal in clients and fees", icon: Flag, feature: "start" },
   { to: "/app/linkedin-posts", key: "li_posts", label: "LinkedIn Posts", sub: "A week of posts, with images", icon: PenLine, feature: "li_posts" },
+  { to: "/app/brief", key: "brief", label: "Meeting Brief", sub: "Prepare for any company", icon: BriefcaseBusiness, feature: "brief" },
   { to: "/app/plan-of-action", key: "plan_of_action", label: "Plan of Action", sub: "What you have, what comes next", icon: ListChecks, feature: "plan_of_action" },
   { to: "/app/file", key: "file", label: "My Consulting File", sub: "Everything you've made", icon: FileText, feature: "file" },
-  { to: "/app/website", key: "website", label: "Website", sub: "Your live website", icon: Globe, feature: "my_website" },
+  { to: "/app/website", key: "website", label: "Website Builder", sub: "Your live website", icon: Globe, feature: "my_website" },
 ];
 const NAV_ACCOUNT = [
   { to: "/app/inbox", key: "inbox", label: "Inbox", sub: "Messages from the team", icon: Bell },
@@ -48,11 +50,12 @@ const TOOL_ICON = {
   call_prep: PhoneCall, proposal: FileSignature, client_diagnostic: Stethoscope, social_builder: Share2, bootcamps: Flag,
 };
 const PLAN_NAME = { free: "Free account", member: "₹1,999 plan", l1: "L1", l2: "L2 Mentorship" };
+const navByKey = (k) => NAV_MAIN.find((i) => i.key === k);
 const BAR = [
-  { ...NAV_MAIN[0] },
-  { ...NAV_MAIN[3] },
-  { ...NAV_MAIN[4], label: "Brief" },
-  { ...NAV_MAIN[6], label: "My File" },
+  { ...navByKey("home") },
+  { ...navByKey("cases") },
+  { ...navByKey("brief"), label: "Brief" },
+  { ...navByKey("file"), label: "My File" },
 ];
 
 const iconBtn = "w-11 h-11 grid place-items-center rounded-bzbtn border border-bz-line text-bz-muted hover:text-bz-ink hover:bg-bz-raised";

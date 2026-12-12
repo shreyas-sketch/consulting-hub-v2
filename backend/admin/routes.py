@@ -431,7 +431,31 @@ async def user_detail(user_id: str, _: dict = Admin):
                      "source": (u.get("acquisition") or {}).get("source"), "last_login_at": iso(u.get("last_login_at")),
                      "downsell_offered_at": iso(u.get("downsell_offered_at"))},
             "plan": info, "usage": info["limits"], "l2": l2_billing.l2_status(u), "subscriptions": subs,
-            "grants": grants, "events": evs}
+            "grants": grants, "events": evs, "tools": _team_tools(u)}
+
+
+def _team_tools(u: dict) -> list[dict]:
+    opened = set(u.get("opened_tools") or [])
+    return [{"key": f, "name": plans.FEATURE_NAMES[f], "open": f in opened, "for_all": flags.is_on(sw)}
+            for f, sw in plans.TEAM_TOOLS.items()]
+
+
+class ToolIn(BaseModel):
+    feature: str = Field(..., max_length=40)
+    open: bool
+
+
+@router.post("/users/{user_id}/tools")
+async def open_tool(user_id: str, body: ToolIn, admin: dict = Admin):
+    """Open (or close) a team-opened tool for one person: the Presentation Builder or the Website tab."""
+    if body.feature not in plans.TEAM_TOOLS:
+        raise BadRequest("That tool isn't opened person by person.")
+    u = await _user(user_id)
+    op = {"$addToSet": {"opened_tools": body.feature}} if body.open else {"$pull": {"opened_tools": body.feature}}
+    await db().users.update_one({"_id": u["_id"]}, op)
+    await events.track(db(), "admin_tool_opened" if body.open else "admin_tool_closed", user_id=user_id,
+                       props={"feature": body.feature, "by": str(admin["_id"])})
+    return {"tools": _team_tools(await _user(user_id))}
 
 
 class GrantIn(BaseModel):

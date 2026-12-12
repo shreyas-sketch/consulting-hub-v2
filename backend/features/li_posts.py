@@ -357,7 +357,7 @@ async def make_week(body: WeekIn, user: dict = Depends(user_dep())):
     k = await knowledge(db(), user)
     who = body.target.strip() or k.get("target_audience") or ""
     if not (k.get("niche") or who):
-        raise InvalidInput("Find your niche in Starting Point first, or tell us who you want as clients.", code="target")
+        raise InvalidInput("Find your niche in Niche Snapshot first, or tell us who you want as clients.", code="target")
     start = week_start()
     topic = f"{k.get('niche', '')} {who} {body.focus}"
 

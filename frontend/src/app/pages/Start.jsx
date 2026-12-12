@@ -1,6 +1,6 @@
-// /app/start — Starting Point: Niche Snapshot (EDE, AI) and Goal Map (plain arithmetic). Two tabs, one mode each.
+// /app/start — Niche Snapshot (EDE, AI) and /app/goal-map — Goal Map (plain arithmetic). One page, two menu items.
 import { useEffect, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, CheckCircle2, Plus, X } from "lucide-react";
 import { api, apiError } from "@/lib/api";
@@ -213,15 +213,19 @@ function GoalMap({ data }) {
   );
 }
 
-export default function Start() {
-  const [params, setParams] = useSearchParams();
-  const tab = params.get("tab") === "goal" ? "goal" : "niche";
+// Two menu items share this page: Niche Snapshot (/app/start) and Goal Map (/app/goal-map). An old ?tab=goal link
+// still opens the Goal Map.
+export default function Start({ tab: forced }) {
+  const [params] = useSearchParams();
+  const nav = useNavigate();
+  const tab = forced === "goal" ? "goal" : "niche";
   const q = useQuery({ queryKey: ["start"], queryFn: async () => (await api.get("/start")).data });
+  if (!forced && params.get("tab") === "goal") return <Navigate to="/app/goal-map" replace />;
   return (
     <div className="space-y-5">
-      <PageHeader kicker="Starting point" ai={tab === "niche"} title={tab === "niche" ? "Find the niche" : "Turn your goal"} accent={tab === "niche" ? "that pays you." : "into weekly numbers."}
+      <PageHeader kicker={tab === "niche" ? "Niche Snapshot" : "Goal Map"} ai={tab === "niche"} title={tab === "niche" ? "Find the niche" : "Turn your goal"} accent={tab === "niche" ? "that pays you." : "into weekly numbers."}
         sub={tab === "niche" ? "Your niche sits where your experience, market demand and what you enjoy meet. That's the EDE framework from the webinar." : "How many clients, calls and conversations it takes to reach your income goal."} />
-      <Segmented label="Starting point" value={tab} onChange={(t) => setParams(t === "goal" ? { tab: "goal" } : {})} testid="start-tab"
+      <Segmented label="Niche Snapshot or Goal Map" value={tab} onChange={(t) => nav(t === "goal" ? "/app/goal-map" : "/app/start")} testid="start-tab"
         options={[{ value: "niche", label: "Niche Snapshot" }, { value: "goal", label: "Goal Map" }]} />
       <Loadable q={q} what="your starting point" lines={5}>
         {(d) => (tab === "niche" ? <Snapshot data={d} /> : <GoalMap data={d} />)}

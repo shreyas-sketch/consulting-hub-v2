@@ -180,8 +180,8 @@ function Chat({ g }) {
             <p className="text-[15px] leading-relaxed">{g.description}</p>
             {g.uses_blueprint && (
               <Note className="mt-2">{g.has_blueprint
-                ? "This tool starts from your Niche Blueprint (your chosen niche in Starting Point), so you don't need to paste it."
-                : "Tip: choose your niche in Starting Point first. Then this tool starts from it and you don't need to paste anything."}</Note>
+                ? "This tool starts from your Niche Blueprint (your chosen niche in Niche Snapshot), so you don't need to paste it."
+                : "Tip: choose your niche in Niche Snapshot first. Then this tool starts from it and you don't need to paste anything."}</Note>
             )}
             <Button variant="ai" className="w-full sm:w-auto mt-4" onClick={() => start()} disabled={busy} data-testid="gpt-starter">{g.starter}</Button>
             <Note className="mt-3">Or type your own first message below.</Note>

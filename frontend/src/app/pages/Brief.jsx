@@ -220,7 +220,7 @@ export default function Brief() {
           <form onSubmit={run} noValidate className="space-y-3">
             {list.data && (list.data.niche
               ? <p className="text-[14px]"><span className="text-bz-muted">Your niche: </span><span className="font-semibold" data-testid="brief-niche">{list.data.niche}</span></p>
-              : <p className="text-[13.5px] text-bz-muted">Find your niche in <Link to="/app/start" className="font-bold text-bz-gold">Starting Point</Link> first: the brief is written through it.</p>)}
+              : <p className="text-[13.5px] text-bz-muted">Find your niche in <Link to="/app/start" className="font-bold text-bz-gold">Niche Snapshot</Link> first: the brief is written through it.</p>)}
             <Field label="Company"><Input value={f.company} onChange={(e) => setF({ ...f, company: e.target.value })} placeholder="e.g. Haldiram's" maxLength={120} data-testid="brief-company" /></Field>
             <div className="grid gap-3 sm:grid-cols-2">
               <Field label="Website (optional)" hint="We read it and sum up what they do, who they sell to and their niche."><Input value={f.website} onChange={(e) => setF({ ...f, website: e.target.value })} placeholder="haldirams.com" maxLength={200} inputMode="url" autoCapitalize="none" data-testid="brief-website" /></Field>
