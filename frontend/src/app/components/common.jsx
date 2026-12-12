@@ -27,6 +27,21 @@ export function UsageLine({ usage, what = "uses", className = "" }) {
 export function LockCard({ feature, planNeeded, kind = "locked", msg, once, onAction }) {
   const { user, plan } = useAuth();
   const info = featureInfo(feature);
+  if (kind !== "limit" && (plan?.event_locked || []).includes(feature)) {
+    // Event day: closed for everyone but the team; paying wouldn't open it, so no upgrade button and no prices.
+    return (
+      <Card className="border-bz-rule/80" data-testid="event-lock-card">
+        <div className="flex items-start gap-3">
+          <span className="w-10 h-10 rounded-bzbtn border border-bz-rule text-bz-gold grid place-items-center shrink-0"><Lock className="w-[18px] h-[18px]" strokeWidth={1.75} aria-hidden /></span>
+          <div className="min-w-0">
+            <p className="font-display text-[24px] font-[500] leading-tight">{info.name}</p>
+            <p className="text-[15px] mt-1.5 text-bz-muted">{info.what}</p>
+            <p className="text-[15px] mt-2 font-semibold">This tool isn't open today. Today's tools are in the menu on the left.</p>
+          </div>
+        </div>
+      </Card>
+    );
+  }
   if (kind !== "limit" && (plan?.team_locked || []).includes(feature)) {
     // Opened by the team person by person (Admin › Members): paying more wouldn't open it, so no upgrade button.
     return (

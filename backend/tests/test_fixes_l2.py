@@ -435,19 +435,21 @@ def test_webinar_tools_wait_longer_for_a_slot(seeded_client, monkeypatch):
 
 
 def test_busy_gives_the_go_back_so_a_retry_counts_once(seeded_client, monkeypatch):
-    """The page retries a 503 ai_busy POST once: the first try must already have handed the go back."""
+    """The server tries an event tool up to 3 times; when all fail the page retries the 503 ai_busy POST once, and the
+    first request must already have handed the go back."""
     c = seeded_client
     qa_login(c, plan="free")                                           # one go for life
     real = llm.complete_json
     calls = {"n": 0}
 
-    async def busy_once(**kw):
+    async def busy_thrice(**kw):
         calls["n"] += 1
-        if calls["n"] == 1:
-            raise llm.LLMError("AI is busy right now.")
+        if calls["n"] <= 3:
+            raise llm.LLMError("AI call failed: RateLimitError")
         return await real(**kw)
-    monkeypatch.setattr(llm, "complete_json", busy_once)
+    monkeypatch.setattr(llm, "complete_json", busy_thrice)
     r = c.post("/api/start/snapshot", json={"experiences": ["Sales"]})
     assert r.status_code == 503 and r.json()["detail"]["code"] == "ai_busy" and used(c, "start") == 0
+    assert calls["n"] == 3
     assert c.post("/api/start/snapshot", json={"experiences": ["Sales"]}).status_code == 200
     assert used(c, "start") == 1

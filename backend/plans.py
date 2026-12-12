@@ -112,10 +112,36 @@ def team_rule(user, feature: str) -> Optional[bool]:
     sw = TEAM_TOOLS.get(feature)
     if not sw or not isinstance(user, dict):
         return None
-    if user.get("role") == "admin" or feature in (user.get("opened_tools") or []):
+    if user.get("role") == "admin" or feature in (user.get("opened_tools") or []) or event_day():
         return True
     from core.flags import is_on
     return None if is_on(sw) else False
+
+
+# Event day (Admin › Switches › EVENT_DAY): the one-day event's tools (the event checklist, 13 Dec 2026). While it is on,
+# every account but the team's gets exactly these, whatever its plan; the rest is closed, and paying wouldn't open it,
+# so no upgrade is offered. The Presentation Builder and the Website tab are open to every account too, as if the team
+# had opened them for each person (so a deck counts against the ₹1,999 plan's allowance, even on a free account).
+EVENT_FEATURES = frozenset({"readiness", "start", "frameworks", "linkedin", "li_posts", "brief", "plan_of_action",
+                            "presentation", "my_website"})
+
+
+def event_day() -> bool:
+    from core.flags import is_on
+    return is_on("EVENT_DAY")
+
+
+def event_closed(user, feature: str) -> bool:
+    """True when the event day closes `feature` for this person (never for the team)."""
+    if not isinstance(user, dict) or user.get("role") == "admin":
+        return False
+    return feature not in EVENT_FEATURES and event_day()
+
+
+def event_locked_error(feature: str) -> HTTPException:
+    from core.errors import Forbidden
+    return Forbidden(f"{FEATURE_NAMES.get(feature, feature)} isn't open today. Today's tools are in the menu.",
+                     code="event_locked")
 
 
 def team_locked_error(feature: str) -> HTTPException:
@@ -388,9 +414,12 @@ async def plan_info(db, user: dict) -> dict:
             p2 = FEATURE_MIN[f]
             u2 = await db.usage.find_one({"_id": usage_key(_uid(user), p2)}) or {}
             limits[f] = {"used": int(u2.get(f, 0)), "limit": limit_for(f, p2), "once": False}
+    closed = [f for f in FEATURE_MIN if event_closed(user, f)]
     return {**ep, "label": LABELS[plan], "l2": l2_status(user),
-            "features": {f: (rules[f] if rules.get(f) is not None else plan_allows(plan, f)) for f in FEATURE_MIN},
+            "features": {f: False if f in closed else (rules[f] if rules.get(f) is not None else plan_allows(plan, f))
+                         for f in FEATURE_MIN},
             "team_locked": [f for f, r in rules.items() if r is False],
+            "event_day": event_day() and user.get("role") != "admin", "event_locked": closed,
             "limits": limits}
 
 
@@ -407,6 +436,9 @@ def locked_error(feature: str, plan_needed: Optional[str] = None) -> HTTPExcepti
 async def require(db, user: dict, feature: str) -> str:
     """Returns the plan; raises 403 locked if the plan doesn't include the feature."""
     plan = (await effective_plan(db, user))["plan"]
+    if event_closed(user, feature):
+        await events.track(db, "locked_hit", user_id=_uid(user), props={"feature": feature, "plan": plan, "event": True})
+        raise event_locked_error(feature)
     rule = team_rule(user, feature)
     if rule is False:
         await events.track(db, "locked_hit", user_id=_uid(user), props={"feature": feature, "plan": plan, "team": True})

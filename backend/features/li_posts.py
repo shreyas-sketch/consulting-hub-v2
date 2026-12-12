@@ -372,7 +372,7 @@ async def make_week(body: WeekIn, user: dict = Depends(user_dep())):
         await db().li_weeks.insert_one(doc)
         await events.track(db(), "li_week_made", user_id=uid)
         return _pub(doc)
-    return await run_metered(db(), user, "li_week", work, access="li_posts")
+    return await run_metered(db(), user, "li_week", work, access="li_posts", retry=True)
 
 
 async def _mine(week_id: str, user: dict) -> dict:

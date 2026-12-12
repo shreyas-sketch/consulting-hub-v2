@@ -298,7 +298,7 @@ async def make(user: dict = Depends(user_dep())):
         await db().plans_of_action.insert_one(doc)
         await events.track(db(), "plan_of_action_made", user_id=uid, props={"done": have["done"]})
         return _pub(doc)
-    return await run_metered(db(), user, "poa", work, access="plan_of_action")
+    return await run_metered(db(), user, "poa", work, access="plan_of_action", retry=True)
 
 
 def _pdf_response(doc: dict) -> Response:

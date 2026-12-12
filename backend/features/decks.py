@@ -806,7 +806,7 @@ async def make(body: DeckIn, user: dict = Depends(user_dep())):
         await events.track(d, "deck_made", user_id=uid, props={"source": body.source, "slides": doc["slides"], "theme": theme,
                                                                 **({"basis": m["basis"]} if m.get("basis") else {})})
         return _public(doc)
-    return await run_metered(d, user, "presentation", work)
+    return await run_metered(d, user, "presentation", work, retry=True)
 
 
 @router.get("")

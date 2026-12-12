@@ -851,7 +851,7 @@ async def _make_proposal(key: str, user: dict, d: dict, own: bool):
         await db().fw_responses.update_one({"_id": d["_id"]}, {"$set": {"proposal": p}, "$inc": {"proposals_made": 1}})
         await events.track(db(), "framework_proposal", user_id=uid, props={"key": key, "own": own})
         return await one(key, user)
-    return await run_metered(db(), user, "fw_proposal", work, access="frameworks")
+    return await run_metered(db(), user, "fw_proposal", work, access="frameworks", retry=True)
 
 
 @router.post("/{key}/proposal")
@@ -890,7 +890,7 @@ async def own_suggest(key: str, body: Optional[SuggestIn] = None, user: dict = D
             {"$set": {"user_id": uid, "key": key, "own": True, "draft_case": c, "draft_at": utcnow()},
              "$push": {"suggested": {"$each": [c["company"]], "$slice": -12}}}, upsert=True)
         return await one(key, user)
-    return await run_metered(db(), user, "fw_case", work, access="frameworks")
+    return await run_metered(db(), user, "fw_case", work, access="frameworks", retry=True)
 
 
 @router.put("/{key}/own")
