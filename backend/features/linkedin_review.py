@@ -440,7 +440,7 @@ async def make_review(files: list[UploadFile] = File(...), target: str = Form(""
     k = await knowledge(db(), user)
     who = _target(k, target)
     if not who:
-        raise InvalidInput("Tell us who you want as clients (or choose your niche in Starting Point first).", code="target")
+        raise InvalidInput("Tell us who you want as clients (or choose your niche in Niche Snapshot first).", code="target")
     proof = await _proof(user)
 
     async def work(plan: str):
@@ -473,7 +473,7 @@ async def make_plan(body: PlanIn, user: dict = Depends(user_dep())):
         rv = await db().li_reviews.find_one({"user_id": uid}, sort=[("at", -1)])
     who = _target(k, body.target) or (rv or {}).get("target") or ""
     if not who:
-        raise InvalidInput("Tell us who you want as clients (or choose your niche in Starting Point first).", code="target")
+        raise InvalidInput("Tell us who you want as clients (or choose your niche in Niche Snapshot first).", code="target")
     proof = await _proof(user)
     review = dict((rv or {}).get("review") or {}, read=(rv or {}).get("read")) if rv else None
     start = (utcnow().astimezone(IST) + timedelta(days=1)).date()

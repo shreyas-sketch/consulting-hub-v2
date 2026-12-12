@@ -23,6 +23,8 @@ FLAGS: dict[str, tuple] = {
     "WHATSAPP_OTP": ("WhatsApp OTP", "Login", "Send login codes on WhatsApp (AiSensy). Off: SMS only.", False, ("OTP_WHATSAPP_ENABLED",)),
     "WEBINAR_TOOLS": ("Webinar tools for free accounts", "Webinar", "Let free accounts use each webinar tool once (Readiness Score, Niche Snapshot, live case, Meeting Brief, LinkedIn Review, LinkedIn Posts, Plan of Action).", True, ()),
     "EVENT_QUESTIONNAIRE": ("Event questionnaire", "Webinar", "Send free accounts to the 11-question questionnaire straight after sign-up, until they submit it. Off: nobody is sent to it.", True, ()),
+    "PRESENTATION_FOR_ALL": ("Presentation Builder for every plan that includes it", "Tools", "Off: only the team and the people opened in Admin › Members can use the Presentation Builder.", False, ()),
+    "WEBSITE_FOR_ALL": ("Website tab for every account", "Tools", "Off: only the team and the people opened in Admin › Members can build or change a website (sites already live stay live).", False, ()),
     "LINKEDIN_REWRITES": ("LinkedIn rewrites", "Tools", "Write new headline and About text for paid members.", True, ()),
     "WHATSAPP_ALERTS": ("Alerts on WhatsApp", "Alerts", "Also send inbox alerts on WhatsApp (needs AiSensy templates).", False, ()),
 }

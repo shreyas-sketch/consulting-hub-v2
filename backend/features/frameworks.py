@@ -867,7 +867,7 @@ async def own_suggest(key: str, body: Optional[SuggestIn] = None, user: dict = D
     key = _key(key)
     k = await knowledge(db(), user)
     if not k.get("niche"):
-        raise Conflict("Choose your niche in Starting Point first, or write your own client case.", code="no_niche")
+        raise Conflict("Choose your niche in Niche Snapshot first, or write your own client case.", code="no_niche")
     hint = " ".join((body.hint if body else "").split())
     uid = str(user["_id"])
 

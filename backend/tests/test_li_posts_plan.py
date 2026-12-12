@@ -40,7 +40,7 @@ def test_week_of_posts(seeded_client):
     c = seeded_client
     qa_login(c)                                                     # a free account, as on the event day
     r0 = c.post("/api/li-posts", json={})                            # no niche and no client: says what to do
-    assert r0.status_code == 422 and "Starting Point" in r0.text
+    assert r0.status_code == 422 and "Niche Snapshot" in r0.text
     r = c.post("/api/li-posts", json={"target": "owners of mid-sized manufacturers"})
     assert r.status_code == 200, r.text
     w = r.json()

@@ -429,9 +429,9 @@ function OwnStart({ fkey, niche, onWrite, hasCase }) {
         </>
       ) : (
         <>
-          <p className="text-[15px]">Choose your niche in Starting Point and we'll find a real company in it for you. Or write your own client now.</p>
+          <p className="text-[15px]">Choose your niche in Niche Snapshot and we'll find a real company in it for you. Or write your own client now.</p>
           <div className="flex flex-col sm:flex-row gap-2 mt-3">
-            <LinkButton to="/app/start" variant="secondary" data-testid="fw-own-start-link">Go to Starting Point</LinkButton>
+            <LinkButton to="/app/start" variant="secondary" data-testid="fw-own-start-link">Go to Niche Snapshot</LinkButton>
             {!hasCase && <Button variant="secondary" onClick={onWrite} data-testid="fw-own-write">Write my own client</Button>}
           </div>
         </>

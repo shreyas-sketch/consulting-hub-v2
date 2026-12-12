@@ -101,6 +101,22 @@ function Detail({ id, onClose }) {
             {u.downsell_offered_at && <div><span className="text-bz-muted">₹1,999 offer shown</span> {dt(u.downsell_offered_at)}</div>}
           </div>
           {(u.role || "user") === "user" && <QuestionnaireAnswers id={id} />}
+          {(d.tools || []).length > 0 && (
+            <Card inset data-testid="admin-tools">
+              <Label>Open tools for this person</Label>
+              <p className="text-[13px] text-bz-muted mb-2">These tools are closed to members unless you open them here (or turn on their switch in Switches to open them for everyone on a plan that includes them).</p>
+              <div className="space-y-2">
+                {d.tools.map((t) => (
+                  <label key={t.key} className="flex items-center gap-3 min-h-[40px] cursor-pointer">
+                    <input type="checkbox" className="w-5 h-5 accent-[rgb(29_78_216)]" checked={t.open} disabled={busy === `tool-${t.key}`}
+                      onChange={(e) => run(`tool-${t.key}`, "tools", { feature: t.key, open: e.target.checked })} data-testid={`admin-tool-${t.key}`} />
+                    <span className="text-[14.5px] font-semibold">{t.name}</span>
+                    {t.for_all && <Chip>Open for everyone (switch on)</Chip>}
+                  </label>
+                ))}
+              </div>
+            </Card>
+          )}
           <Card inset className="space-y-4">
             <div>
               <Label>Grant a plan</Label>

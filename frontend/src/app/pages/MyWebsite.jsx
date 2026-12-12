@@ -10,6 +10,7 @@ import {
   Trash2, TriangleAlert, Upload,
 } from "lucide-react";
 import { api, apiError, API_BASE } from "@/lib/api";
+import { Gate } from "../components/common";
 import { hdate } from "@/lib/format";
 import {
   Button, Card, Chip, ErrorLine, Field, Input, Label, Note, OkLine, PageHeader, Select, Spinner, Textarea,
@@ -149,7 +150,7 @@ function WebsiteForm({ meta, site, onCancel }) {
           <label className="flex gap-3 items-start p-3 rounded-bzbtn border border-bz-line bg-bz-raised/60 cursor-pointer" data-testid="website-niche-toggle">
             <input type="checkbox" className="mt-1 w-5 h-5 accent-[rgb(29_78_216)]" checked={useNiche} onChange={(e) => set("use_niche", e.target.checked)} data-testid="website-use-niche-checkbox" />
             <span><b className="flex items-center gap-1.5 text-[15px]"><Sparkles className="w-4 h-4 text-bz-teal" aria-hidden /> Use my finalized niche</b>
-              <span className="block text-[13.5px] text-bz-muted mt-0.5">We found your Niche Blueprint from Starting Point. The site is written from it, so the answers below are optional.</span></span>
+              <span className="block text-[13.5px] text-bz-muted mt-0.5">We found your Niche Blueprint from Niche Snapshot. The site is written from it, so the answers below are optional.</span></span>
           </label>
         ) : (
           <Note className="!text-[14px]" data-testid="website-no-niche-note">No finalized niche found yet, so tell us about your business below. You can rebuild the site once your niche is ready.</Note>
@@ -381,6 +382,10 @@ function Enquiries({ count }) {
 }
 
 export default function MyWebsite() {
+  return <Gate feature="my_website"><MyWebsitePage /></Gate>;
+}
+
+function MyWebsitePage() {
   const [editing, setEditing] = useState(false);
   const q = useQuery({
     queryKey: ["my-website"],

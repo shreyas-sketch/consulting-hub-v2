@@ -201,7 +201,7 @@ export default function LinkedInPosts() {
             <Card>
               {d.niche
                 ? <p className="text-[15px]"><span className="font-semibold">Your niche: </span><span data-testid="lip-niche">{d.niche}</span> <Link to="/app/start" className="text-bz-gold font-bold text-[13.5px] ml-1">Change</Link></p>
-                : <Note>Find your niche in <Link to="/app/start" className="font-bold text-bz-gold">Starting Point</Link> first for posts written around it, or tell us who you want as clients below.</Note>}
+                : <Note>Find your niche in <Link to="/app/start" className="font-bold text-bz-gold">Niche Snapshot</Link> first for posts written around it, or tell us who you want as clients below.</Note>}
               <div className="mt-4 space-y-3">
                 <Field label="Who you want as clients"><Input value={f.target} maxLength={200} onChange={(e) => setF({ ...f, target: e.target.value })} placeholder="e.g. owners of mid-sized manufacturers in Pune" data-testid="lip-target" /></Field>
                 <Field label="A topic for this week (optional)"><Input value={f.focus} maxLength={200} onChange={(e) => setF({ ...f, focus: e.target.value })} placeholder="e.g. cash flow, hiring, wastage" data-testid="lip-focus" /></Field>

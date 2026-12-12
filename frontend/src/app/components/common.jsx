@@ -25,8 +25,23 @@ export function UsageLine({ usage, what = "uses", className = "" }) {
 // At a monthly limit the API sends plan_needed = the next plan that really gives more, or null when there is none
 // (L1 and L2 members, or a plan above with the same limit). Then the card only says it resets on the 1st.
 export function LockCard({ feature, planNeeded, kind = "locked", msg, once, onAction }) {
-  const { user } = useAuth();
+  const { user, plan } = useAuth();
   const info = featureInfo(feature);
+  if (kind !== "limit" && (plan?.team_locked || []).includes(feature)) {
+    // Opened by the team person by person (Admin › Members): paying more wouldn't open it, so no upgrade button.
+    return (
+      <Card className="border-bz-rule/80" data-testid="team-lock-card">
+        <div className="flex items-start gap-3">
+          <span className="w-10 h-10 rounded-bzbtn border border-bz-rule text-bz-gold grid place-items-center shrink-0"><Lock className="w-[18px] h-[18px]" strokeWidth={1.75} aria-hidden /></span>
+          <div className="min-w-0">
+            <p className="font-display text-[24px] font-[500] leading-tight">{info.name}</p>
+            <p className="text-[15px] mt-1.5 text-bz-muted">{info.what}</p>
+            <p className="text-[15px] mt-2 font-semibold">The team opens this tool for you. Ask your coach if you need it.</p>
+          </div>
+        </div>
+      </Card>
+    );
+  }
   const isLimit = kind === "limit";
   const need = isLimit ? planNeeded || null : planNeeded || (info.plan === "free" ? "member" : info.plan);
   const resets = "It resets on the 1st.";

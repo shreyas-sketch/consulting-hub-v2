@@ -1,5 +1,5 @@
 // /app/linkedin — LinkedIn Profile Review. The member uploads screenshots of their own profile; the AI reads it the way
-// their ideal client would (niche from Starting Point) and says what each section costs them and what to write instead.
+// their ideal client would (niche from Niche Snapshot) and says what each section costs them and what to write instead.
 // Then a 30-day post plan for the same client, ticked off day by day. The old paste-your-headline score stays at the
 // bottom as a quick check without screenshots.
 import { useEffect, useMemo, useState } from "react";
@@ -156,7 +156,7 @@ function ReviewForm({ d, usage, onDone, onCancel }) {
           hint={d.niche ? `From your niche: ${d.niche}. Change it if you like.` : null}>
           <Input value={target} onChange={(e) => setTarget(e.target.value)} maxLength={200} placeholder="e.g. Owners of mid-size auto component makers in Pune" data-testid="li-target" />
         </Field>
-        {!d.niche && <Note>No niche chosen yet. <Link to="/app/start" className="text-bz-gold font-bold">Choose your niche in Starting Point</Link> for a sharper review.</Note>}
+        {!d.niche && <Note>No niche chosen yet. <Link to="/app/start" className="text-bz-gold font-bold">Choose your niche in Niche Snapshot</Link> for a sharper review.</Note>}
         <div>
           <p className="text-[14px] font-semibold mb-2">Your screenshots</p>
           <ol className="grid sm:grid-cols-2 gap-x-4 gap-y-2 mb-3">

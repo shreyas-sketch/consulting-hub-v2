@@ -7,7 +7,7 @@ export const PLAN_RANK = { free: 0, member: 1, l1: 2, l2: 3 };
 export const FEATURES = {
   // webinar tools
   readiness: { name: "Readiness Score", what: "Rate yourself on the six skills a consultant needs and see where to start.", plan: "free", to: "/app/readiness" },
-  start: { name: "Starting Point", what: "Find your niche with the EDE framework and turn your income goal into weekly numbers.", plan: "free", to: "/app/start" },
+  start: { name: "Niche Snapshot", what: "Find your niche with the EDE framework, and turn your income goal into clients and fees on the Goal Map.", plan: "free", to: "/app/start" },
   case: { name: "Weekly Case", what: "Solve a real business case, get a score out of 10 and see a model answer.", plan: "free", to: "/app/cases" },
   brief: { name: "Meeting Brief", what: "Before you meet a company, get a one-page brief: news, likely problems and questions to ask.", plan: "free", to: "/app/brief" },
   linkedin: { name: "LinkedIn Profile Review", what: "Upload screenshots of your profile: see it through your ideal client's eyes and get the rewrites.", plan: "free", to: "/app/linkedin" },

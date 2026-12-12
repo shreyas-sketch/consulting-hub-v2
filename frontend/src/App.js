@@ -85,6 +85,7 @@ export default function App() {
                 <Route index element={<Home />} />
                 <Route path="readiness" element={<Readiness />} />
                 <Route path="start" element={<Start />} />
+                <Route path="goal-map" element={<Start tab="goal" />} />
                 <Route path="cases" element={<Cases />} />
                 <Route path="cases/:id" element={<CaseView />} />
                 <Route path="brief" element={<Brief />} />

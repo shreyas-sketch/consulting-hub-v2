@@ -154,7 +154,7 @@ function MakeForm({ onMade, first, onCancel }) {
     <Card className="no-print">
       <form onSubmit={run} noValidate className="space-y-3">
         <Label>{first ? "Make your card" : "Make a new card"}</Label>
-        <Note>We start from your niche and value proposition in Starting Point, and the stories in your Story Bank. Fill in anything you already know. Leave the rest empty.</Note>
+        <Note>We start from your niche and value proposition in Niche Snapshot, and the stories in your Story Bank. Fill in anything you already know. Leave the rest empty.</Note>
         <Field label="Offer name (optional)"><Input value={f.offer_name} onChange={set("offer_name")} maxLength={80} placeholder="e.g. The 90-Day Margin Reset" data-testid="offer-name" /></Field>
         <Field label="How long, how often (optional)"><Input value={f.engagement} onChange={set("engagement")} maxLength={160} placeholder="e.g. 3 months, one visit a week" data-testid="offer-engagement" /></Field>
         <Field label="What the client gets (optional)" hint="One per line."><Textarea rows={4} value={f.what_you_get} onChange={set("what_you_get")} maxLength={800} placeholder={"A two-week diagnosis\nA weekly working session"} data-testid="offer-get" /></Field>
