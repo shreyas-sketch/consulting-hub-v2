@@ -165,13 +165,16 @@ def asset_url(site: dict, kind: str, origin: str = "") -> Optional[str]:
     return f"{origin}/api/public/site-assets/{site['id']}/{kind}?v={a['v']}" if a else None
 
 
-def page_spec(site: dict, page: str, export_origin: Optional[str] = None) -> dict:
-    """export_origin set = the Employz.ai version: links are /about etc. on the member's own domain, images load from the hub."""
+def page_spec(site: dict, page: str, export_origin: Optional[str] = None, preview: bool = False) -> dict:
+    """export_origin set = the Employz.ai version: links are /about etc. on the member's own domain, images load from the hub.
+    preview = the member's own view in the builder: the home page shows sample testimonials until real ones exist."""
     slug, a, f = site["slug"], site["answers"], site["frame"]
     base = "" if export_origin else f"/i/{slug}"
     photo = asset_url(site, "photo", export_origin or "")
     source = site["pages"][page] if page in PAGES else site["extra"][page]["sections"]
     sections = [dict(s) for s in source]
+    if preview and page == "home":
+        sections = C.with_sample_testimonials(sections)
     for s in sections:
         if s.get("type") == "contact":
             s["rows"] = contact_rows(a)
@@ -230,8 +233,8 @@ MORE_CSS = """<style>.ed-site .ed-nav>a{white-space:nowrap}.ed-site .ed-more{pos
 FORM_NOTE = "<!-- Employz.ai FORM: add a native Employz.ai Form element directly below this code block -->"
 
 
-def page_body(site: dict, page: str, export_origin: Optional[str] = None) -> tuple:
-    spec = page_spec(site, page, export_origin)
+def page_body(site: dict, page: str, export_origin: Optional[str] = None, preview: bool = False) -> tuple:
+    spec = page_spec(site, page, export_origin, preview)
     body, _v = render_page(spec, seed_from(site["user_id"]), {"v": 2, "n": site["template"]})
     if extra_live(site):
         body += MORE_CSS
@@ -247,8 +250,8 @@ def page_meta(site: dict, page: str) -> str:
     return str(((site.get("extra") or {}).get(page) or {}).get("seo") or f.get("meta_description") or f.get("footer_line") or "")
 
 
-def render_site_page(site: dict, page: str) -> str:
-    spec, body = page_body(site, page)
+def render_site_page(site: dict, page: str, preview: bool = False) -> str:
+    spec, body = page_body(site, page, preview=preview)
     body = body.replace(FORM_NOTE, "")
     if page in ("contact", "free-resources"):
         body = body.replace("</main>", ENQUIRY_FORM.format(slug=site["slug"], name=html.escape(spec["brand"]["name"])) + "</main>", 1)
@@ -290,7 +293,8 @@ def public_view(site: Optional[dict], enquiries: int = 0, position: Optional[int
             "extra_pages": [{"key": k, "label": sp.label(k), "status": e.get("status"), "live": bool(e.get("sections")), "answers": e.get("answers") or {},
                              "error": e.get("error") if e.get("status") == "failed" else None}
                             for k in sp.ORDER for e in [(site.get("extra") or {}).get(k)] if e],
-            "can_recolour": status == "live" and site.get("design_v") == 2}
+            "can_recolour": status == "live" and site.get("design_v") == 2,
+            "sample_testimonials": bool(site.get("pages")) and not C.has_testimonials((site.get("pages") or {}).get("home"))}
 
 
 # ------------------------------------------------------------------------------------------------- building ----
@@ -341,6 +345,7 @@ async def build(db, site: dict) -> None:
         industry = frame["industry"]
         frame = {**C.soften(frame, material), "industry": industry}
         pages = {k: (C.soften(v, material) or v) for k, v in {"home": head["home"], **rest}.items()}
+        pages["home"] = C.home_sections(pages["home"], pages, material)  # About, FAQ, and testimonials from real quotes
         update = {"frame": frame, "pages": pages, "status": "live", "online": not site.get("admin_offline"), "error": None,
                   "updated_at": t, "live_at": t}
         if not site.get("published_at"):

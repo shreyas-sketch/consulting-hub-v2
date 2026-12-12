@@ -22,7 +22,7 @@ const siteUrl = (slug) => `${window.location.origin}/i/${slug}`;
 const FIELDS = [
   { key: "what_you_do", label: "What do you do, and who do you help?", hint: "Who your clients are, the problem you solve and the result they get.", rows: 4, nicheOptional: true },
   { key: "services", label: "Your services and fees", hint: "Name each service with its duration and fee, if you want fees shown. Leave blank and we will describe your services from your niche.", rows: 4 },
-  { key: "proof", label: "Results and proof", hint: "Real results, numbers or client quotes only. Nothing is invented; leave blank if you have none yet.", rows: 3 },
+  { key: "proof", label: "Results and proof", hint: "Real results, numbers or client quotes only. Put each quote in quote marks with the client's name and role, e.g. \"Stock-outs fell to two days a month.\" - Anil Shah, Owner, Shah Pharma. Quotes appear as testimonials on your home page. Nothing is invented; leave blank if you have none yet.", rows: 3 },
   { key: "about", label: "Your background", hint: "Years of experience, roles held, qualifications.", rows: 3 },
 ];
 const CONTACT = [
@@ -237,8 +237,14 @@ function LiveSite({ site, onEdit }) {
       {site.online && (
         <div className="rounded-bzcard border border-bz-line overflow-hidden bg-white" data-testid="website-preview">
           <iframe title="Website preview" sandbox="allow-same-origin" className="w-full h-[560px] block border-0"
-            src={`${API_BASE}/public/sites/${site.slug}/page/home?t=${encodeURIComponent(site.updated_at || "")}`} />
+            src={`${API_BASE}/my-website/preview/home?t=${encodeURIComponent(site.updated_at || "")}`} />
         </div>
+      )}
+      {site.online && site.sample_testimonials && (
+        <Note className="!text-[14px]" data-testid="website-sample-testimonials-note">
+          The testimonials on your home page are samples, so you can see where they go. Only you see them; visitors don't.
+          Add real client quotes in Results and proof and rebuild to show them on your live site.
+        </Note>
       )}
     </Card>
   );
