@@ -1,5 +1,5 @@
 // Admin › Users: search by phone/name, plan filter, paging; detail sheet with plan, L2, subscriptions, usage and events;
-// grant a plan, start L2 (pauses L1), revoke. "Download members report" = every member with their per-tool use (CSV).
+// grant a plan, start L2 (pauses L1), revoke, delete the account. "Download members report" = every member with their per-tool use (CSV).
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Download } from "lucide-react";
@@ -57,6 +57,43 @@ function QuestionnaireAnswers({ id }) {
         </ul>
       )}
     </div>
+  );
+}
+
+// Delete a person and everything they made. Cannot be undone, so it asks for DELETE to be typed, not just a click.
+function DeleteUser({ id, who, paying, onDeleted }) {
+  const [open, setOpen] = useState(false);
+  const [text, setText] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  const go = async () => {
+    setErr(""); setBusy(true);
+    try {
+      await api.post(`/admin/users/${id}/delete`, { confirm: text.trim() });
+      onDeleted();
+    } catch (e) { setErr(apiError(e)); setBusy(false); }
+  };
+  return (
+    <Card inset className="border-bz-miss/40" data-testid="admin-delete-user">
+      <Label>Delete this account</Label>
+      <p className="text-[13px] text-bz-muted mb-2">
+        Removes {who} and everything they made: questionnaire, scores, niches, cases, posts, briefs, decks, websites, files and their activity.
+        It can't be undone. If they sign up again with the same number, they start from zero. Payment records are kept for the accounts.
+        {paying ? " Their subscription is stopped from renewing first." : ""}
+      </p>
+      {!open ? (
+        <Button variant="danger" onClick={() => setOpen(true)} data-testid="admin-delete-open">Delete account…</Button>
+      ) : (
+        <div className="flex flex-wrap gap-2 items-end">
+          <Field label="Type DELETE to confirm" className="w-56">
+            <Input value={text} onChange={(e) => setText(e.target.value)} autoFocus data-testid="admin-delete-confirm" />
+          </Field>
+          <Button variant="danger" disabled={text.trim() !== "DELETE"} loading={busy} onClick={go} data-testid="admin-delete-go">Delete for good</Button>
+          <Button variant="secondary" onClick={() => { setOpen(false); setText(""); setErr(""); }}>Cancel</Button>
+        </div>
+      )}
+      {err && <p className="text-sm text-bz-miss mt-2">{err}</p>}
+    </Card>
   );
 }
 
@@ -159,6 +196,10 @@ function Detail({ id, onClose }) {
                 { key: "resume_at", label: "Resumes", render: (r) => (r.resume_at ? hdate(r.resume_at) : "—") },
               ]} />
             </div>
+          )}
+          {!["admin", "coach"].includes(u.role || "user") && (
+            <DeleteUser id={id} who={u.name || u.phone || "this person"} paying={(d.subscriptions || []).some((s) => ["active", "authenticated", "pending", "paused"].includes(s.status) && !s.cancel_at_cycle_end)}
+              onDeleted={() => { qc.invalidateQueries({ queryKey: ["admin", "users"] }); onClose(); }} />
           )}
           <div className="grid gap-4 md:grid-cols-2">
             <div><Label>Usage</Label><Usage usage={d.usage} /></div>

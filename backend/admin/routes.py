@@ -518,6 +518,53 @@ async def set_status(user_id: str, body: StatusIn, admin: dict = Admin):
     return {**(await user_detail(user_id, admin)), "billing": billing}
 
 
+# Payment records stay for the accounts: subscriptions and the payment provider's webhook log.
+_KEEP_ON_DELETE = {"users", "subscriptions", "billing_events"}
+
+
+class DeleteUserIn(BaseModel):
+    confirm: str = Field(..., max_length=20)
+
+
+@router.post("/users/{user_id}/delete")
+async def delete_user(user_id: str, body: DeleteUserIn, admin: dict = Admin):
+    """Delete a person and everything they made: answers, tools' results, sites, files, events. Cannot be undone.
+    Renewals are stopped first; if the payment provider doesn't take that, nothing is deleted."""
+    if body.confirm != "DELETE":
+        raise BadRequest("Type DELETE to confirm.", code="confirm")
+    u = await _user(user_id)
+    if str(u["_id"]) == str(admin["_id"]):
+        raise BadRequest("You can't delete your own account.", code="self")
+    if (u.get("role") or "user") in ("admin", "coach"):
+        raise Conflict("Admins and coaches can't be deleted here. Remove their role first.", code="staff")
+    billing = await _stop_billing(user_id)
+    if billing["failed"]:
+        raise Conflict("A subscription couldn't be stopped with the payment provider, so nothing was deleted. "
+                       "Try again in a few minutes.", code="billing")
+    d = db()
+    site_ids = [s["id"] async for s in d.hosted_sites.find({"user_id": user_id}, {"id": 1}) if s.get("id")]
+    removed: dict[str, int] = {}
+    for coll in await d.list_collection_names():
+        if coll in _KEEP_ON_DELETE or coll.startswith("system."):
+            continue
+        r = await d[coll].delete_many({"$or": [{"user_id": user_id}, {"_id": user_id}]})
+        if r.deleted_count:
+            removed[coll] = r.deleted_count
+    if site_ids:
+        r = await d.site_enquiries.delete_many({"site_id": {"$in": site_ids}})
+        if r.deleted_count:
+            removed["site_enquiries"] = removed.get("site_enquiries", 0) + r.deleted_count
+    keys = [k for k in (u.get("phone"), u.get("email")) if k]
+    if keys:
+        await d.otp_challenges.delete_many({"phone": {"$in": keys}})
+        await d.login_attempts.delete_many({"_id": {"$in": keys}})
+    await d.users.delete_one({"_id": u["_id"]})
+    # The record of the deletion names no one: only who did it and how much went.
+    await events.track(d, "admin_user_deleted", user_id=str(admin["_id"]),
+                       props={"records": sum(removed.values()), "stopped_subscriptions": billing["stopped"]})
+    return {"deleted": True, "records": sum(removed.values()), "collections": removed, "billing": billing}
+
+
 # ------------------------------------------------------------------ cases ----
 @router.get("/cases")
 async def cases(_: dict = Admin):
