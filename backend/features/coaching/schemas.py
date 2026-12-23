@@ -11,11 +11,16 @@ from util import inr, iso
 
 from ..questionnaire.schemas import status_of
 
-# The webinar tools a coach checks off for an attendee (the same list as the admin webinar report).
-TOOLS = {"readiness_done": "Readiness Score", "snapshot_run": "Niche Snapshot", "goal_saved": "Goal Map",
-         "case_answered": "Case", "brief_made": "Meeting Brief", "linkedin_checked": "LinkedIn Score",
-         "linkedin_reviewed": "LinkedIn Review", "li_week_made": "LinkedIn Posts", "plan_of_action_made": "Plan of Action",
-         "file_viewed": "My Consulting File"}
+# The tools a coach checks off for an attendee: the event day's activities, the same ones as Admin › Activity.
+# A framework case is its event plus the framework ("framework_saved:market-fit"), see repository.activity_summary.
+TOOLS = {"readiness_done": "Readiness Score", "snapshot_run": "Niche Snapshot",
+         "framework_saved:market-fit": "Case: Market Fit", "framework_saved:concentration-risk": "Case: Concentration Risk Rule",
+         "framework_saved:growth-compass": "Case: Growth Compass", "framework_proposal": "Proposal",
+         "linkedin_reviewed": "LinkedIn Review", "goal_saved": "Goal Map", "li_week_made": "LinkedIn Posts",
+         "brief_made": "Meeting Brief", "plan_of_action_made": "Plan of Action"}
+# Not part of the count (closed on the event day, or a page view), but still what they did: the X-Ray hears about them.
+OTHER_TOOLS = {"case_answered": "Live case", "linkedin_checked": "LinkedIn Score", "file_viewed": "My Consulting File"}
+TOOL_EVENTS = sorted({k.split(":")[0] for k in (*TOOLS, *OTHER_TOOLS)})
 
 # Activity a coach never needs to see: page loads and login-code plumbing.
 HIDDEN = ("page_view", "otp_requested", "otp_failed", "staff_login")
@@ -71,7 +76,7 @@ def calls(u: dict) -> dict:
 
 
 def attendee_row(u: dict, *, q: Optional[dict], coaches: dict[str, str], activity: Optional[dict] = None,
-                 xray_at=None) -> dict:
+                 xray_at=None, plan_at=None) -> dict:
     """One line in a list: the admin's assign list and the coach's own list."""
     act = activity or {}
     used = [TOOLS[t] for t in TOOLS if t in (act.get("tools") or [])]
@@ -80,7 +85,7 @@ def attendee_row(u: dict, *, q: Optional[dict], coaches: dict[str, str], activit
             "joined": iso(u.get("created_at")), "last_login_at": iso(u.get("last_login_at")),
             "coach": {"id": cid, "name": coaches.get(cid)} if cid else None,
             "questionnaire": status_of(q), "calls": calls(u), "tools_used": used, "tools_total": len(TOOLS),
-            "last_active": iso(act.get("last")), "xray_at": iso(xray_at)}
+            "last_active": iso(act.get("last")), "xray_at": iso(xray_at), "plan_at": iso(plan_at)}
 
 
 def _plan(p) -> str:

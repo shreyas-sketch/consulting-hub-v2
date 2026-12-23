@@ -3,11 +3,12 @@
 // complete), see how Akshat read it, then Generate a Proposal for that client.
 // "My own case" runs the same exercise on a client from the member's own niche (Starting Point): suggested by the AI or
 // written by the member, editable, checked against the framework's rules, then a proposal.
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { Check, ChevronRight, Download, ExternalLink, Plus, Trash2, X } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { apiError } from "@/lib/api";
+import { readDraft, writeDraft } from "@/lib/draft";
 import { inr, inrWords } from "@/lib/format";
 import { useFramework, useFrameworkProposal, useFrameworks, useSaveFramework, useSaveOwn, useSuggestCase } from "@/services/frameworks";
 import Markdown, { CopyButton } from "../components/Markdown";
@@ -448,13 +449,19 @@ function OwnCase({ d }) {
   const savedCase = own.case ? pickCase(own.case) : null;
   const saved = own.mine?.answers;
   const draft = own.draft_case ? pickCase(own.draft_case) : null;
-  const [c, setC] = useState(draft || savedCase);
-  const [a, setA] = useState(saved || blank(draft || savedCase));
-  const [editing, setEditing] = useState(!savedCase || !!draft);
-  const [err, setErr] = useState("");
+  const { user } = useAuth();
   const draftSig = JSON.stringify(draft);
+  const base = JSON.stringify([savedCase, saved || null, draft]);
+  const [typed] = useState(() => readDraft(user?.id, `fw-own:${key}`, base));      // typed before a reload, not saved yet
+  const [c, setC] = useState(typed?.c || draft || savedCase);
+  const [a, setA] = useState(typed?.a || (draft ? blank(draft) : saved || blank(savedCase)));
+  const [editing, setEditing] = useState(typed ? !!typed.editing : !savedCase || !!draft);
+  const [err, setErr] = useState("");
+  const seenSig = useRef(draftSig);
   // A new suggestion replaces the case being edited and starts the exercise afresh.
   useEffect(() => {
+    if (seenSig.current === draftSig) return;
+    seenSig.current = draftSig;
     if (draft) { setC(draft); setA(blank(draft)); setEditing(true); }
   }, [draftSig]); // eslint-disable-line react-hooks/exhaustive-deps
   const save = useSaveOwn(key);
@@ -463,6 +470,9 @@ function OwnCase({ d }) {
   const todo = okCase ? missing(a, c) : [];
   const payload = useMemo(() => (c ? { case: casePayload(key, c), answers: toPayload(key, a, c) } : null), [c, a, key]);
   const dirty = JSON.stringify(payload) !== JSON.stringify(savedCase && saved ? { case: casePayload(key, savedCase), answers: toPayload(key, saved, savedCase) } : null);
+  useEffect(() => {
+    writeDraft(user?.id, `fw-own:${key}`, c && dirty ? { c, a, editing } : null, base);
+  }, [c, a, editing, dirty, base, key, user?.id]);
   const onSave = () => { setErr(""); save.mutate(payload, { onSuccess: () => setEditing(false), onError: (e) => setErr(apiError(e)) }); };
   // the case on screen is not the saved one (a new suggestion, or edits): what's below belongs to the saved client
   const caseChanged = !!(savedCase && c && JSON.stringify(casePayload(key, c)) !== JSON.stringify(casePayload(key, savedCase)));
@@ -707,12 +717,15 @@ function Activity({ d }) {
   const c = fw.case;
   const { El, missing, blank } = ACTIVITY[fw.key];
   const saved = d.mine?.answers;
-  const [a, setA] = useState(saved || blank(c));
+  const { user } = useAuth();
+  const base = JSON.stringify(saved || null);
+  const [a, setA] = useState(() => readDraft(user?.id, `fw:${fw.key}`, base) || saved || blank(c));
   const [err, setErr] = useState("");
-  useEffect(() => { setA(saved || blank(c)); }, [fw.key]); // eslint-disable-line react-hooks/exhaustive-deps
   const save = useSaveFramework(fw.key);
   const todo = missing(a, c);
   const dirty = useMemo(() => JSON.stringify(toPayload(fw.key, a, c)) !== JSON.stringify(saved ? toPayload(fw.key, saved, c) : null), [a, saved, fw.key, c]);
+  const typed = dirty && JSON.stringify(a) !== JSON.stringify(blank(c));
+  useEffect(() => { writeDraft(user?.id, `fw:${fw.key}`, typed ? a : null, base); }, [a, typed, base, fw.key, user?.id]);
   const onSave = () => { setErr(""); save.mutate(toPayload(fw.key, a, c), { onError: (e) => setErr(apiError(e)) }); };
   return (
     <>

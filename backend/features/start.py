@@ -41,6 +41,7 @@ from .common import (
 )
 
 router = APIRouter(prefix="/start", tags=["starting-point"])
+events.register("niche_edited", "Member rewrote their chosen niche")
 WEBINAR_QUEUE_WAIT = 45          # seconds a snapshot may wait for an AI slot when the whole webinar runs it at once
 
 SYSTEM = (
@@ -195,6 +196,43 @@ async def choose(snap_id: str, body: ChooseIn, user: dict = Depends(user_dep()))
     res = await db().snapshots.update_one({"_id": snap_id, "user_id": str(user["_id"])}, {"$set": {"chosen": body.index}})
     if not res.matched_count:
         raise NotFound("Snapshot not found.")
+    return _public(await db().snapshots.find_one({"_id": snap_id}))
+
+
+class NicheIn(BaseModel):
+    """The chosen option in the member's own words (free, not metered). The scores and fees stay as they were."""
+    index: int = Field(..., ge=0, le=2)
+    niche: str = Field(..., max_length=120)
+    title: str = Field("", max_length=120)
+    who: str = Field("", max_length=160)
+    problem: str = Field("", max_length=160)
+    result: str = Field("", max_length=160)
+    value_prop: str = Field("", max_length=300)
+
+    @field_validator("niche", "title", "who", "problem", "result", "value_prop")
+    @classmethod
+    def _one_line(cls, v: str) -> str:
+        return " ".join(v.split())
+
+    @field_validator("niche")
+    @classmethod
+    def _niche(cls, v: str) -> str:
+        if len(v) < 3:
+            raise ValueError("Write your niche in one line.")
+        return v
+
+
+@router.patch("/snapshot/{snap_id}/niche")
+async def edit_niche(snap_id: str, body: NicheIn, user: dict = Depends(user_dep())):
+    """Every later tool reads the chosen option (features/knowledge.py), so an edit here carries into all of them."""
+    i = body.index
+    sets = {f"options.{i}.{k}": v for k, v in body.model_dump(exclude={"index"}).items()}
+    sets[f"options.{i}.title"] = body.title or body.niche              # the title is shown and used everywhere: never empty
+    res = await db().snapshots.update_one({"_id": snap_id, "user_id": str(user["_id"]), f"options.{i}": {"$exists": True}},
+                                          {"$set": {**sets, f"options.{i}.edited": True, "chosen": i}})
+    if not res.matched_count:
+        raise NotFound("Snapshot not found.")
+    await events.track(db(), "niche_edited", user_id=str(user["_id"]))
     return _public(await db().snapshots.find_one({"_id": snap_id}))
 
 

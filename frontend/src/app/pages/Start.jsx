@@ -2,23 +2,62 @@
 import { useEffect, useState } from "react";
 import { Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, CheckCircle2, Plus, X } from "lucide-react";
+import { Check, CheckCircle2, Pencil, Plus, X } from "lucide-react";
 import { api, apiError } from "@/lib/api";
+import { readDraft, writeDraft } from "@/lib/draft";
 import { useAuth } from "@/context/AuthContext";
 import { inr } from "@/lib/format";
 import { UsageLine } from "../components/common";
+import { CopyButton } from "../components/Markdown";
 import {
-  AiFrame, Button, Card, ErrorLine, Field, Input, Label, Loadable, Meter, MoneyInput, Note, PageHeader, Segmented, Stat, Thinking,
+  AiFrame, Button, Card, ErrorLine, Field, Input, Label, Loadable, Meter, MoneyInput, Note, PageHeader, Segmented, Stat, Textarea, Thinking,
 } from "../components/ui";
 
-function NicheOption({ o, i, chosen, anyChosen, onChoose, busy }) {
-  const bars = [["Experience", o.experience], ["Demand", o.demand], ["Enjoyment", o.enjoyment]];
+// The niche in the member's own words. Every later tool reads these lines, so all of them can be changed together.
+const NICHE_FIELDS = [
+  ["niche", "Your niche, in one line", 120], ["title", "Your consultant title", 120], ["who", "Who you help", 160],
+  ["problem", "The problem you solve", 160], ["result", "The result they get", 160], ["value_prop", "Your value proposition", 300],
+];
+
+function NicheEditor({ o, onSave, onClose }) {
+  const [f, setF] = useState(Object.fromEntries(NICHE_FIELDS.map(([k]) => [k, o[k] || ""])));
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  const save = async () => {
+    setErr(""); setBusy(true);
+    try { await onSave(f); onClose(); } catch (e) { setErr(apiError(e)); setBusy(false); }
+  };
   return (
-    <div className={`rounded-bzcard border p-4 ${chosen ? "border-2 border-bz-teal bg-bz-teal-tint" : "border-bz-line bg-bz-panel"}`} data-testid={`niche-${i}`}>
+    <div className="space-y-3" data-testid="niche-editor">
+      {NICHE_FIELDS.map(([k, label, max]) => (
+        <Field key={k} label={label}>
+          {k === "value_prop"
+            ? <Textarea rows={3} value={f[k]} maxLength={max} onChange={(e) => setF({ ...f, [k]: e.target.value })} data-testid={`niche-edit-${k}`} />
+            : <Input value={f[k]} maxLength={max} onChange={(e) => setF({ ...f, [k]: e.target.value })} data-testid={`niche-edit-${k}`} />}
+        </Field>
+      ))}
+      <p className="text-[13px] text-bz-muted">LinkedIn Review, LinkedIn Posts, Meeting Brief and Plan of Action use these words from now on. This doesn't use up a snapshot.</p>
+      <ErrorLine>{err}</ErrorLine>
+      <div className="flex gap-2">
+        <Button onClick={save} loading={busy} disabled={busy || f.niche.trim().length < 3} data-testid="niche-edit-save">Save</Button>
+        <Button variant="secondary" onClick={onClose} disabled={busy}>Cancel</Button>
+      </div>
+    </div>
+  );
+}
+
+function NicheOption({ o, i, chosen, anyChosen, onChoose, onEdit, busy }) {
+  const [edit, setEdit] = useState(false);
+  const bars = [["Experience", o.experience], ["Demand", o.demand], ["Enjoyment", o.enjoyment]];
+  const box = `rounded-bzcard border p-4 ${chosen ? "border-2 border-bz-teal bg-bz-teal-tint" : "border-bz-line bg-bz-panel"}`;
+  if (edit && chosen) return <div className={box} data-testid={`niche-${i}`}><NicheEditor o={o} onSave={onEdit} onClose={() => setEdit(false)} /></div>;
+  return (
+    <div className={box} data-testid={`niche-${i}`}>
       <div className="flex items-start justify-between gap-3">
         <p className="text-[17px] font-extrabold leading-snug">{o.niche}</p>
         <span className="text-[22px] font-display font-[500] text-bz-teal tabular shrink-0">{o.total}<span className="text-[13px] text-bz-muted">/30</span></span>
       </div>
+      <CopyButton text={o.niche} label="Copy niche" className="-ml-2 !text-bz-teal" />
       {o.title && <p className="text-[13px] font-bold text-bz-teal mt-0.5">{o.title}</p>}
       {o.value_prop && <p className="text-[14px] mt-2 italic">“{o.value_prop}”</p>}
       <dl className="mt-2 space-y-1 text-[14px]">
@@ -42,9 +81,14 @@ function NicheOption({ o, i, chosen, anyChosen, onChoose, busy }) {
       {/* the one action on the card: a solid button, set apart by a rule (the top option starts as chosen; the others offer a switch) */}
       <div className="mt-4 pt-4 border-t border-bz-line flex flex-col sm:flex-row sm:items-center gap-2">
         {chosen ? (
-          <p className="inline-flex items-center gap-2 text-[15px] font-bold text-bz-teal" data-testid={`chosen-${i}`}>
-            <CheckCircle2 className="w-5 h-5" aria-hidden /> Your chosen niche
-          </p>
+          <>
+            <p className="inline-flex items-center gap-2 text-[15px] font-bold text-bz-teal" data-testid={`chosen-${i}`}>
+              <CheckCircle2 className="w-5 h-5" aria-hidden /> Your chosen niche
+            </p>
+            <Button variant="secondary" className="w-full sm:w-auto sm:ml-auto" onClick={() => setEdit(true)} data-testid="niche-edit">
+              <Pencil className="w-4 h-4" aria-hidden />Edit
+            </Button>
+          </>
         ) : (
           <Button variant="primary" className="w-full sm:w-auto" onClick={onChoose} loading={busy} data-testid={`choose-${i}`}>
             {!busy && <Check className="w-4 h-4" aria-hidden />}{anyChosen ? "Choose this niche instead" : "Choose this niche"}
@@ -56,19 +100,31 @@ function NicheOption({ o, i, chosen, anyChosen, onChoose, busy }) {
 }
 
 function Snapshot({ data }) {
-  const { plan, refreshMe } = useAuth();
+  const { user, plan, refreshMe } = useAuth();
   const qc = useQueryClient();
   const last = data.snapshot;
-  const [items, setItems] = useState([{ t: "", e: false }, { t: "", e: false }, { t: "", e: false }]);
-  const [industry, setIndustry] = useState("");
-  const [years, setYears] = useState(15);
-  const [proof, setProof] = useState("");
+  const [draft] = useState(() => readDraft(user?.id, "snapshot"));                  // typed before a reload, not run yet
+  const [items, setItems] = useState(draft?.items || [{ t: "", e: false }, { t: "", e: false }, { t: "", e: false }]);
+  const [industry, setIndustry] = useState(draft?.industry || "");
+  const [years, setYears] = useState(draft?.years ?? 15);
+  const [proof, setProof] = useState(draft?.proof || "");
   const [busy, setBusy] = useState(false);
   const [choosing, setChoosing] = useState(null);
   const [err, setErr] = useState("");
   const [form, setForm] = useState(!last);
   const usage = plan?.limits?.start;
   const canRun = !usage || usage.limit == null || usage.used < usage.limit;
+
+  useEffect(() => {
+    const typed = items.some((x) => x.t.trim()) || industry.trim() || proof.trim();
+    writeDraft(user?.id, "snapshot", typed ? { items, industry, years, proof } : null);
+  }, [items, industry, years, proof, user?.id]);
+
+  // The other tools show the niche too: drop what they have cached, so they open with the new one.
+  const applyNiche = (d) => {
+    qc.setQueryData(["start"], (old) => ({ ...(old || {}), snapshot: d }));
+    qc.removeQueries({ type: "inactive", predicate: (x) => x.queryKey[0] !== "start" });
+  };
 
   const run = async () => {
     const experiences = items.map((x) => x.t.trim()).filter(Boolean);
@@ -77,17 +133,18 @@ function Snapshot({ data }) {
     setErr(""); setBusy(true);
     try {
       const { data: d } = await api.post("/start/snapshot", { experiences, enjoy, industry, years: Number(years) || 0, proof });
-      qc.setQueryData(["start"], (old) => ({ ...(old || {}), snapshot: d }));
-      qc.invalidateQueries({ queryKey: ["file"] }); refreshMe(); setForm(false);
+      applyNiche(d); refreshMe(); setForm(false);
+      setItems([{ t: "", e: false }, { t: "", e: false }, { t: "", e: false }]); setIndustry(""); setYears(15); setProof("");
     } catch (e) { if (![402, 403].includes(e?.response?.status)) setErr(apiError(e)); } finally { setBusy(false); }
   };
   const choose = async (i) => {
     setChoosing(i);
     try {
       const { data: d } = await api.post(`/start/snapshot/${last.id}/choose`, { index: i });
-      qc.setQueryData(["start"], (old) => ({ ...(old || {}), snapshot: d })); qc.invalidateQueries({ queryKey: ["file"] });
+      applyNiche(d);
     } catch (e) { setErr(apiError(e)); } finally { setChoosing(null); }
   };
+  const editNiche = async (f) => { applyNiche((await api.patch(`/start/snapshot/${last.id}/niche`, { ...f, index: last.chosen })).data); };
 
   if (busy) return <AiFrame title="Niche Snapshot"><Thinking label="Checking your experience against what businesses pay for" /></AiFrame>;
   if (!form && last) {
@@ -95,7 +152,7 @@ function Snapshot({ data }) {
       <div className="space-y-3">
         <AiFrame title="Your Niche Snapshot" right={<span className="text-[12px] text-bz-muted">Scored on EDE</span>}>
           <div className="space-y-3">
-            {last.options.map((o, i) => <NicheOption key={i} o={o} i={i} chosen={last.chosen === i} anyChosen={last.chosen != null && last.chosen >= 0} onChoose={() => choose(i)} busy={choosing === i} />)}
+            {last.options.map((o, i) => <NicheOption key={i} o={o} i={i} chosen={last.chosen === i} anyChosen={last.chosen != null && last.chosen >= 0} onChoose={() => choose(i)} onEdit={editNiche} busy={choosing === i} />)}
           </div>
           {last.note && <p className="text-[14px] text-bz-muted mt-4">{last.note}</p>}
           {last.income_note && <p className="text-[12px] text-bz-faint mt-2">Estimates only. {last.income_note}</p>}

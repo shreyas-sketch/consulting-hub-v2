@@ -41,7 +41,8 @@ def test_snapshot_and_goal(seeded_client):
     g = c.put("/api/start/goal", json={"monthly_goal_inr": 300000, "fee_inr": 75000}).json()
     assert g["clients_per_month"] == 4 and g["discovery_calls_per_month"] == 16 and g["conversations_per_month"] == 48
     assert "not a promise" in g["label"]
-    assert c.put("/api/start/goal", json={"monthly_goal_inr": 400000, "fee_inr": 75000}).status_code == 402   # free: once
+    assert c.put("/api/start/goal", json={"monthly_goal_inr": 400000, "fee_inr": 75000}).json()["clients_per_month"] == 6
+    assert c.put("/api/start/goal", json={"monthly_goal_inr": 300000, "fee_inr": 75000}).status_code == 200    # free: any time
     assert c.post("/api/start/goal/preview", json={"monthly_goal_inr": 400000, "fee_inr": 75000}).json()["clients_per_month"] == 6
     mine = c.get("/api/start").json()
     assert mine["snapshot"]["chosen"] == 2 and mine["goal"]["clients_per_month"] == 4
@@ -339,3 +340,27 @@ def test_free_account_gets_a_second_niche_try(seeded_client):
     assert c.get("/api/start").json()["snapshot"]["id"] == second.json()["id"]
     third = c.post("/api/start/snapshot", json=body)
     assert third.status_code in (402, 429) and c.get("/api/me/plan").json()["limits"]["start"]["used"] == 2
+
+
+def test_the_chosen_niche_can_be_edited_and_every_tool_reads_it(seeded_client):
+    c = seeded_client
+    qa_login(c, plan="free")
+    s = c.post("/api/start/snapshot", json={"experiences": ["Supply chain"], "industry": "FMCG"}).json()
+    url = f"/api/start/snapshot/{s['id']}/niche"
+    new = {"index": 1, "niche": "  Cold-chain  cost cutting for dairies ", "title": "Cold-Chain Consultant", "who": "Dairy owners in Gujarat",
+           "problem": "milk lost in transit", "result": "Wastage halved in 90 days", "value_prop": "I help dairy owners stop losing milk."}
+    r = c.patch(url, json=new)
+    assert r.status_code == 200, r.text
+    o = r.json()["options"][1]
+    assert r.json()["chosen"] == 1 and o["niche"] == "Cold-chain cost cutting for dairies"
+    assert (o["total"], o["fee_low"]) == (s["options"][1]["total"], s["options"][1]["fee_low"])      # scores and fees stay
+    assert r.json()["options"][0] == s["options"][0]
+    assert c.get("/api/li-posts").json()["niche"] == "Cold-chain cost cutting for dairies"
+    assert c.get("/api/briefs").json()["niche"] == "Cold-Chain Consultant"
+    assert c.get("/api/linkedin-review").json()["target"] == "Dairy owners in Gujarat"
+    assert c.get("/api/me/plan").json()["limits"]["start"]["used"] == 1                             # editing is free
+
+    assert c.patch(url, json={**new, "niche": " "}).status_code == 422
+    assert c.patch(url, json={**new, "title": ""}).json()["options"][1]["title"] == "Cold-chain cost cutting for dairies"
+    qa_login(c, phone="9876500077")
+    assert c.patch(url, json=new).status_code == 404                                                # someone else's

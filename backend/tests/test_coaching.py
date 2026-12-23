@@ -229,3 +229,24 @@ def test_admin_can_open_any_attendee_and_any_coach_list(client, world):
     lst = client.get(f"/api/coach/attendees?coach_id={world['coach_b']}").json()
     assert [x["id"] for x in lst["items"]] == [world["meera"]] and lst["coach"]["name"] == "Coach Bina"
     assert client.get("/api/coach/attendees").json()["total"] == 3          # everyone who has a coach
+
+
+def test_the_list_shows_cases_proposals_and_who_made_a_plan(client, world):
+    _use(client, world["asha_c"])
+    r = client.put("/api/frameworks/growth-compass/response", json={"zone": 2, "fix": "offer", "actions": ["One", "Two", "Three"]})
+    assert r.status_code == 200, r.text
+    assert client.post("/api/frameworks/growth-compass/proposal").status_code == 200
+    assert client.post("/api/plan-of-action", json={}).status_code == 200
+    _use(client, world["coach_a_c"])
+    rows = {x["id"]: x for x in client.get("/api/coach/attendees").json()["items"]}
+    asha, ravi = rows[world["asha"]], rows[world["ravi"]]
+    assert asha["tools_used"] == ["Readiness Score", "Case: Growth Compass", "Proposal", "Plan of Action"]
+    assert asha["tools_total"] == 11 and asha["plan_at"] and asha["last_active"]
+    assert ravi["tools_used"] == [] and ravi["plan_at"] is None
+
+
+def test_the_coach_count_covers_the_same_activities_as_the_admin_page():
+    from admin.activity import ACTIVITIES
+    from features.coaching.schemas import TOOLS
+    want = {f"{evs[0]}:{props['key']}" if props else evs[0] for _, _, group, evs, props in ACTIVITIES if group == "Event day"}
+    assert set(TOOLS) == want

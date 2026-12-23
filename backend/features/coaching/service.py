@@ -140,11 +140,13 @@ class CoachingService:
         users = await self.repo.of_coach(cid)
         ids = [str(u["_id"]) for u in users]
         qs = await self.repo.questionnaires(ids)
-        acts = await self.repo.activity_summary(ids, list(schemas.TOOLS))
+        acts = await self.repo.activity_summary(ids, schemas.TOOL_EVENTS)
         xr = await self.repo.xray_times(ids)
+        made = await self.repo.plan_times(ids)
         reports = await self.repo.direction_states(ids)
         names = await self._coach_names()
-        rows = [schemas.attendee_row(u, q=qs.get(i), coaches=names, activity=acts.get(i), xray_at=xr.get(i))
+        rows = [schemas.attendee_row(u, q=qs.get(i), coaches=names, activity=acts.get(i), xray_at=xr.get(i),
+                                     plan_at=made.get(i))
                 | {"report": reports.get(i)} for u, i in zip(users, ids)]
         return {"coach": {"id": cid, "name": names.get(cid) if cid else None} if cid else None,
                 "items": rows, "total": len(rows)}
@@ -153,7 +155,7 @@ class CoachingService:
         a = await self._attendee_for(viewer, user_id)
         names = await self._coach_names()
         q = questionnaire_words(await self.repo.questionnaire(user_id))
-        acts = (await self.repo.activity_summary([user_id], list(schemas.TOOLS))).get(user_id)
+        acts = (await self.repo.activity_summary([user_id], schemas.TOOL_EVENTS)).get(user_id)
         made = await consulting_file.build(self.db, a)
         made.pop("knowledge", None)
         plan = await plans.effective_plan(self.db, a)
@@ -192,8 +194,9 @@ class CoachingService:
         options = [(v, lbl) for v, lbl in have_q["options"] if v != have_q["none"]]
         missing = [lbl for v, lbl in options if v not in ticked] if ticked else []
         made = await consulting_file.build(self.db, a)
-        acts = (await self.repo.activity_summary([uid], list(schemas.TOOLS))).get(uid) or {}
-        used = [schemas.TOOLS[t] for t in schemas.TOOLS if t in (acts.get("tools") or [])]
+        acts = (await self.repo.activity_summary([uid], schemas.TOOL_EVENTS)).get(uid) or {}
+        known = {**schemas.TOOLS, **schemas.OTHER_TOOLS}
+        used = [known[t] for t in known if t in (acts.get("tools") or [])]
         signals = await self.repo.event_counts(uid, ["locked_hit", "upgrade_viewed", "checkout_opened", "limit_hit"])
         tried = sorted({plans.FEATURE_NAMES.get(f, f) for f in await self.repo.locked_features(uid) if f})
 
