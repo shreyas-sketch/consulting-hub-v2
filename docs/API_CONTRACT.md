@@ -424,6 +424,7 @@ Public pages outside `/api`: `/s/{slug}` and `/s/{slug}/{page}` (member websites
 - `POST /api/start/goal/preview`
 - `PUT /api/start/goal`
 - `POST /api/start/snapshot/{snap_id}/choose`
+- `PATCH /api/start/snapshot/{snap_id}/niche`
 - `POST /api/start/snapshot`
 - `GET /api/start`
 

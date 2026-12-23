@@ -160,7 +160,7 @@ LIMITS: dict[str, dict[str, Optional[int]]] = {
     # webinar tools
     "readiness": _lim(1, 1, 1, free=1),
     "start": _lim(5, 10, 10, free=2),           # free: a second try at the niche (event day)
-    "goal": _lim(None, None, None, free=1),
+    "goal": _lim(None, None, None, free=None),    # free too: a mistyped goal can be put right (no AI cost)
     "case": _lim(8, 12, 12, free=1),
     "brief": _lim(4, 8, 8, free=1),
     "linkedin": _lim(2, 4, 4, free=1),

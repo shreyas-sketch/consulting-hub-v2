@@ -2,6 +2,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { api, apiError, UNAUTH_EVENT } from "@/lib/api";
+import { clearDrafts } from "@/lib/draft";
 
 const AuthCtx = createContext(null);
 
@@ -95,6 +96,7 @@ export function AuthProvider({ children }) {
 
   const logout = useCallback(async () => {
     try { await api.post("/auth/logout"); } catch { /* noop */ }
+    clearDrafts();
     setUser(false);
     setPlan(null);
     qc.clear();

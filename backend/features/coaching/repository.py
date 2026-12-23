@@ -111,12 +111,15 @@ class CoachingRepository(Repository):
         return await self.db.questionnaires.find_one({"_id": user_id})
 
     async def activity_summary(self, user_ids: list[str], tool_events: list[str]) -> dict[str, dict]:
-        """user_id → {tools: [event names used], last: datetime of the latest event of any kind we show}."""
+        """user_id → {tools: [event names used, and "framework_saved:<framework>" for each case], last: datetime of the latest event of any kind we show}."""
         out: dict[str, dict] = {}
         pipeline = [{"$match": {"user_id": {"$in": user_ids}, "name": {"$in": tool_events}}},
-                    {"$group": {"_id": "$user_id", "tools": {"$addToSet": "$name"}, "last": {"$max": "$ts"}}}]
+                    {"$group": {"_id": {"user": "$user_id", "name": "$name", "key": "$props.key"}, "last": {"$max": "$ts"}}}]
         async for row in self.db.events.aggregate(pipeline):
-            out[row["_id"]] = {"tools": row["tools"], "last": row["last"]}
+            k = row["_id"]
+            got = out.setdefault(k["user"], {"tools": [], "last": row["last"]})
+            got["tools"] += [k["name"]] + ([f"{k['name']}:{k['key']}"] if k.get("key") else [])
+            got["last"] = max(got["last"], row["last"])
         return out
 
     async def events(self, user_id: str, hide: tuple[str, ...], limit: int = 120) -> list[dict]:
@@ -142,6 +145,14 @@ class CoachingRepository(Repository):
         out: dict[str, datetime] = {}
         async for row in self.db.xrays.aggregate([{"$match": {"user_id": {"$in": user_ids}}},
                                                   {"$group": {"_id": "$user_id", "at": {"$max": "$at"}}}]):
+            out[row["_id"]] = row["at"]
+        return out
+
+    async def plan_times(self, user_ids: list[str]) -> dict[str, datetime]:
+        """user id → when their latest Plan of Action was made."""
+        out: dict[str, datetime] = {}
+        async for row in self.db.plans_of_action.aggregate([{"$match": {"user_id": {"$in": user_ids}}},
+                                                            {"$group": {"_id": "$user_id", "at": {"$max": "$at"}}}]):
             out[row["_id"]] = row["at"]
         return out
 

@@ -13,6 +13,7 @@ export function planNeededLabel(p) {
 // "1 of 4 this month" / "Your free go: used" from PlanInfo.limits[key] = {used, limit, once}.
 export function UsageLine({ usage, what = "uses", className = "" }) {
   if (!usage || usage.used == null) return null;
+  if (usage.once && usage.limit == null) return null;      // a free account, no limit: nothing to count down
   let text;
   if (usage.once && (usage.limit || 1) > 1) text = `${usage.used} of ${usage.limit} free ${what} used`;
   else if (usage.once) text = usage.used >= (usage.limit || 1) ? "You've used your free go. Your result stays in My Consulting File." : "Free account: one go.";

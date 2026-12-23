@@ -39,6 +39,7 @@ function DownloadLink({ href, children, testid, primary = false, small = false }
 // ------------------------------------------------------------------------------------------------- the list ----
 const FILTERS = [
   { value: "all", label: "All" },
+  { value: "plan", label: "Made a Plan of Action" },
   { value: "no_q", label: "Questionnaire not sent" },
   { value: "debrief", label: "Debrief to do" },
   { value: "followup", label: "Follow-up to do" },
@@ -55,6 +56,7 @@ function List() {
   const shown = useMemo(() => {
     const s = search.trim().toLowerCase();
     return items.filter((x) => {
+      if (filter === "plan" && !x.plan_at) return false;
       if (filter === "no_q" && x.questionnaire === "submitted") return false;
       if (filter === "debrief" && x.calls.debrief) return false;
       if (filter === "followup" && x.calls.followup) return false;
@@ -93,6 +95,7 @@ function List() {
             ) },
             { key: "questionnaire", label: "Questionnaire", render: (x) => <QChip status={x.questionnaire} /> },
             { key: "tools", label: "Tools used", render: (x) => `${x.tools_used.length} of ${x.tools_total}` },
+            { key: "plan", label: "Plan of Action", render: (x) => (x.plan_at ? <Chip tone="gold">{hdate(x.plan_at)}</Chip> : "—") },
             { key: "debrief", label: "Debrief", render: (x) => (x.calls.debrief ? <Chip tone="gold">Done</Chip> : "—") },
             { key: "followup", label: "Follow-up", render: (x) => (x.calls.followup ? <Chip tone="gold">Done</Chip> : "—") },
             { key: "report", label: "Report", render: (x) => (x.report === "shared" ? <Chip tone="gold">Shared</Chip> : x.report === "ready" ? "Ready" : "—") },
