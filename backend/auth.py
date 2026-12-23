@@ -52,13 +52,17 @@ def verify_password(plain: str, hashed: str) -> bool:
         return False
 
 
+def _ms(t: datetime) -> int:
+    return int((t if t.tzinfo else t.replace(tzinfo=timezone.utc)).timestamp() * 1000)
+
+
 def create_access_token(user_id: str, role: str) -> str:
-    return jwt.encode({"sub": user_id, "role": role, "type": "access",
+    return jwt.encode({"sub": user_id, "role": role, "type": "access", "at": _ms(_now()),
                        "exp": _now() + timedelta(minutes=ACCESS_TTL_MIN)}, _jwt_secret(), algorithm=JWT_ALGORITHM)
 
 
 def create_refresh_token(user_id: str) -> str:
-    return jwt.encode({"sub": user_id, "type": "refresh", "exp": _now() + timedelta(days=REFRESH_TTL_DAYS)},
+    return jwt.encode({"sub": user_id, "type": "refresh", "at": _ms(_now()), "exp": _now() + timedelta(days=REFRESH_TTL_DAYS)},
                       _jwt_secret(), algorithm=JWT_ALGORITHM)
 
 
@@ -91,7 +95,8 @@ def iso(v):
 
 def public_user(doc: dict) -> dict:
     return {"id": str(doc["_id"]), "phone": doc.get("phone"), "name": doc.get("name"), "email": doc.get("email"),
-            "role": doc.get("role") or "user", "created_at": iso(doc.get("created_at"))}
+            "role": doc.get("role") or "user", "created_at": iso(doc.get("created_at")),
+            "reset_at": iso(doc.get("reset_at"))}
 
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -117,6 +122,9 @@ async def _user_from_token(token: str, kind: str = "access") -> dict:
         raise Unauthorized("Log in again.", code="no_user")
     if (user.get("status") or "active") == "revoked":
         raise Forbidden("This account is disabled.", code="revoked")
+    # An admin reset ends every session that began before it (sessions from before "at" existed count as older).
+    if user.get("reset_at") and int(payload.get("at") or 0) < _ms(user["reset_at"]):
+        raise Unauthorized("Log in again.", code="reset")
     return user
 
 

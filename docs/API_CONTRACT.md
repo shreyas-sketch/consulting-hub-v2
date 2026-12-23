@@ -115,6 +115,7 @@ Public pages outside `/api`: `/s/{slug}` and `/s/{slug}/{page}` (member websites
 ## admin · users
 
 - `POST /api/admin/users/{user_id}/grant`
+- `POST /api/admin/users/{user_id}/reset`
 - `POST /api/admin/users/{user_id}/start-l2`
 - `POST /api/admin/users/{user_id}/status`
 - `GET /api/admin/users/{user_id}`

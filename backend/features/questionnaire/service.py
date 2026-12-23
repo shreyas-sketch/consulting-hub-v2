@@ -2,7 +2,7 @@
 
 - It is due (the app opens it straight after sign-up and won't let the attendee past it) for a free account that
   hasn't submitted, while Admin › Switches › "Event questionnaire" is on. Paid members and the team are never sent
-  to it.
+  to it, except a paid member an admin has reset: they start over from it like a new sign-up.
 - Every answer is saved as it is given (a refresh or a dropped connection loses nothing).
 - All 10 answers are needed to submit. The attendee submits once; after that nobody can change the answers.
 """
@@ -65,6 +65,8 @@ class QuestionnaireService:
             return False
         if schemas.status_of(doc) == "submitted":
             return False
+        if user.get("reset_at"):
+            return True
         return (await plans.effective_plan(self.db, user))["plan"] == "free"
 
     async def mine(self, user: dict) -> dict:
