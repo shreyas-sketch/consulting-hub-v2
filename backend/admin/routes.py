@@ -569,6 +569,60 @@ async def set_status(user_id: str, body: StatusIn, admin: dict = Admin):
 _KEEP_ON_DELETE = {"users", "subscriptions", "billing_events"}
 
 
+async def _wipe(user_id: str, keep: set[str], keep_events: tuple[str, ...] = ()) -> dict[str, int]:
+    """Remove a person's rows from every collection except `keep`. Returns {collection: rows removed}."""
+    d = db()
+    site_ids = [s["id"] async for s in d.hosted_sites.find({"user_id": user_id}, {"id": 1}) if s.get("id")]
+    removed: dict[str, int] = {}
+    for coll in await d.list_collection_names():
+        if coll in keep or coll.startswith("system."):
+            continue
+        flt: dict = {"$or": [{"user_id": user_id}, {"_id": user_id}]}
+        if coll == "events" and keep_events:
+            flt["name"] = {"$nin": list(keep_events)}
+        r = await d[coll].delete_many(flt)
+        if r.deleted_count:
+            removed[coll] = r.deleted_count
+    if site_ids:
+        r = await d.site_enquiries.delete_many({"site_id": {"$in": site_ids}})
+        if r.deleted_count:
+            removed["site_enquiries"] = removed.get("site_enquiries", 0) + r.deleted_count
+    return removed
+
+
+# A reset keeps who they are and what they paid for or were given: name and number, plan, payments, L2 programme, coach
+# (on the user row) and support tickets.
+_KEEP_ON_RESET = _KEEP_ON_DELETE | {"plan_grants", "program_enrollments", "support_tickets"}
+# ...and the account's own history. Everything else in `events` is tool activity, which coaches and reports count.
+_KEEP_EVENTS_ON_RESET = (
+    "signup", "login", "upgrade_viewed", "checkout_opened", "checkout_started", "payment_captured",
+    "subscription_activated", "subscription_cancelled", "subscription_scheduled", "downsell_offered", "l2_started",
+    "l1_resumed", "plan_granted", "program_enrolled", "admin_tool_opened", "admin_tool_closed", "admin_user_reset",
+    "support_ticket_opened", "support_member_reply", "support_team_reply")
+
+
+class ResetUserIn(BaseModel):
+    confirm: str = Field(..., max_length=20)
+
+
+@router.post("/users/{user_id}/reset")
+async def reset_user(user_id: str, body: ResetUserIn, admin: dict = Admin):
+    """The person starts over: everything they made and every usage count goes (cannot be undone). `reset_at` signs
+    them out everywhere (auth.py) and sends them to the questionnaire at the next login, whatever their plan
+    (features/questionnaire/service.py)."""
+    if body.confirm != "RESET":
+        raise BadRequest("Type RESET to confirm.", code="confirm")
+    u = await _user(user_id)
+    if (u.get("role") or "user") in ("admin", "coach"):
+        raise Conflict("Admins and coaches can't be reset here. Remove their role first.", code="staff")
+    # Signed out first, so a page they have open can't save old answers back while their work is being removed.
+    await db().users.update_one({"_id": u["_id"]}, {"$set": {"reset_at": utcnow()}, "$unset": {"coach_calls": ""}})
+    removed = await _wipe(user_id, _KEEP_ON_RESET, _KEEP_EVENTS_ON_RESET)
+    n = sum(removed.values())
+    await events.track(db(), "admin_user_reset", user_id=user_id, props={"records": n, "by": str(admin["_id"])})
+    return {"reset": True, "records": n}
+
+
 class DeleteUserIn(BaseModel):
     confirm: str = Field(..., max_length=20)
 
@@ -589,18 +643,7 @@ async def delete_user(user_id: str, body: DeleteUserIn, admin: dict = Admin):
         raise Conflict("A subscription couldn't be stopped with the payment provider, so nothing was deleted. "
                        "Try again in a few minutes.", code="billing")
     d = db()
-    site_ids = [s["id"] async for s in d.hosted_sites.find({"user_id": user_id}, {"id": 1}) if s.get("id")]
-    removed: dict[str, int] = {}
-    for coll in await d.list_collection_names():
-        if coll in _KEEP_ON_DELETE or coll.startswith("system."):
-            continue
-        r = await d[coll].delete_many({"$or": [{"user_id": user_id}, {"_id": user_id}]})
-        if r.deleted_count:
-            removed[coll] = r.deleted_count
-    if site_ids:
-        r = await d.site_enquiries.delete_many({"site_id": {"$in": site_ids}})
-        if r.deleted_count:
-            removed["site_enquiries"] = removed.get("site_enquiries", 0) + r.deleted_count
+    removed = await _wipe(user_id, _KEEP_ON_DELETE)
     keys = [k for k in (u.get("phone"), u.get("email")) if k]
     if keys:
         await d.otp_challenges.delete_many({"phone": {"$in": keys}})

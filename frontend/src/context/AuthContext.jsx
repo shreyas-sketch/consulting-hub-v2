@@ -2,7 +2,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { api, apiError, UNAUTH_EVENT } from "@/lib/api";
-import { clearDrafts } from "@/lib/draft";
+import { clearDrafts, dropDraftsFromBeforeReset } from "@/lib/draft";
 
 const AuthCtx = createContext(null);
 
@@ -27,6 +27,7 @@ export function AuthProvider({ children }) {
       const { data } = await api.get("/auth/me");
       known.current = true;
       retry.current.wait = 2000;
+      dropDraftsFromBeforeReset(data?.user);
       setUser(data?.user || false);
       setPlan(data?.plan || null);
       return data;
@@ -76,13 +77,14 @@ export function AuthProvider({ children }) {
       const body = { challenge_id: challengeId, phone, code, utm: utm || {}, device_id: deviceId || null };
       if (name && name.trim()) body.name = name.trim();
       const { data } = await api.post("/auth/otp/verify", body);
+      qc.clear();                              // nothing from an earlier session (ended, or reset by an admin) is shown
       await refreshMe();
       return { ok: true, user: data?.user, isNew: data?.is_new };
     } catch (e) {
       const d = e?.response?.data?.detail;
       return { ok: false, error: apiError(e), code: d?.code, attemptsLeft: d?.attempts_left };
     }
-  }, [refreshMe]);
+  }, [qc, refreshMe]);
 
   const staffLogin = useCallback(async (email, password) => {
     try {

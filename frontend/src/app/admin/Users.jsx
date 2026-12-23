@@ -1,5 +1,5 @@
 // Admin › Users: search by phone/name, plan filter, paging; detail sheet with plan, L2, subscriptions, usage and events;
-// grant a plan, start L2 (pauses L1), revoke, delete the account. "Download members report" = every member with their per-tool use (CSV).
+// grant a plan, start L2 (pauses L1), revoke, reset or delete the account. "Download members report" = every member with their per-tool use (CSV).
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Download } from "lucide-react";
@@ -57,6 +57,47 @@ function QuestionnaireAnswers({ id }) {
         </ul>
       )}
     </div>
+  );
+}
+
+// Let a person start over from the questionnaire, with the same number, plan and coach. Their work is removed for good,
+// so it asks for RESET to be typed.
+function ResetUser({ id, who, onReset }) {
+  const [open, setOpen] = useState(false);
+  const [text, setText] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState(false);
+  const [err, setErr] = useState("");
+  const close = () => { setOpen(false); setText(""); setErr(""); };
+  const go = async () => {
+    setErr(""); setBusy(true);
+    try {
+      await api.post(`/admin/users/${id}/reset`, { confirm: text.trim() });
+      close(); setDone(true); onReset();
+    } catch (e) { setErr(apiError(e)); } finally { setBusy(false); }
+  };
+  return (
+    <Card inset data-testid="admin-reset-user">
+      <Label>Reset this account</Label>
+      <p className="text-[13px] text-bz-muted mb-2">
+        {who} starts over like a new sign-up: signed out now, and the questionnaire opens at their next login. Removes everything they made (answers, scores,
+        niches, cases, posts, briefs, plans, decks, files, coach reports and websites; a live website goes offline) and gives every try back.
+        It can't be undone. Their name and number, plan, payments, coach and support messages stay.
+      </p>
+      {!open ? (
+        <Button variant="danger" onClick={() => { setDone(false); setOpen(true); }} data-testid="admin-reset-open">Reset account…</Button>
+      ) : (
+        <div className="flex flex-wrap gap-2 items-end">
+          <Field label="Type RESET to confirm" className="w-56">
+            <Input value={text} onChange={(e) => setText(e.target.value)} autoFocus data-testid="admin-reset-confirm" />
+          </Field>
+          <Button variant="danger" disabled={text.trim() !== "RESET"} loading={busy} onClick={go} data-testid="admin-reset-go">Reset for good</Button>
+          <Button variant="secondary" onClick={close}>Cancel</Button>
+        </div>
+      )}
+      {done && <p className="text-sm text-bz-gold font-bold mt-2" data-testid="admin-reset-done">Done. They start fresh at their next login.</p>}
+      {err && <p className="text-sm text-bz-miss mt-2">{err}</p>}
+    </Card>
   );
 }
 
@@ -196,6 +237,9 @@ function Detail({ id, onClose }) {
                 { key: "resume_at", label: "Resumes", render: (r) => (r.resume_at ? hdate(r.resume_at) : "—") },
               ]} />
             </div>
+          )}
+          {!["admin", "coach"].includes(u.role || "user") && (
+            <ResetUser id={id} who={u.name || u.phone || "This person"} onReset={() => { q.refetch(); qc.invalidateQueries({ queryKey: ["admin"] }); }} />
           )}
           {!["admin", "coach"].includes(u.role || "user") && (
             <DeleteUser id={id} who={u.name || u.phone || "this person"} paying={(d.subscriptions || []).some((s) => ["active", "authenticated", "pending", "paused"].includes(s.status) && !s.cancel_at_cycle_end)}

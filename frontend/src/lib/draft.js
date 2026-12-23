@@ -23,6 +23,17 @@ export function writeDraft(userId, name, value, base = "") {
   } catch { /* private window or storage full: the draft lasts for this visit only */ }
 }
 
+// An admin reset this account: what was typed before it goes too. Runs once per reset, before any screen reads a draft.
+export function dropDraftsFromBeforeReset(user) {
+  if (!user?.reset_at) return;
+  const mark = `${user.id}:${user.reset_at}`;
+  try {
+    if (localStorage.getItem("ch-reset") === mark) return;
+    clearDrafts();
+    localStorage.setItem("ch-reset", mark);
+  } catch { /* no storage: no drafts either */ }
+}
+
 export function clearDrafts() {
   try { Object.keys(localStorage).filter((k) => k.startsWith(PREFIX)).forEach((k) => localStorage.removeItem(k)); } catch { /* noop */ }
 }

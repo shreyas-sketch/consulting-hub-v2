@@ -53,10 +53,10 @@ const fallback = <div className="min-h-[40vh] grid place-items-center"><Spinner 
 // Who may enter the member app. A coach goes to the coach area (/coach) instead.
 // Event questionnaire: a free account goes straight to it after sign-up and can't use the app until it's sent.
 // The server decides (`due`: free plan, not sent yet, Admin › Switches › Event questionnaire on). Paid members and the
-// team never wait on this check. If the check itself fails, the app opens rather than locking the member out.
+// team never wait on this check, except a member an admin has reset: they start over from the questionnaire. If the check itself fails, the app opens rather than locking the member out.
 function MemberGate({ children }) {
   const { user, plan } = useAuth();
-  const check = !!user && (user.role || "user") === "user" && plan?.plan === "free";
+  const check = !!user && (user.role || "user") === "user" && (plan?.plan === "free" || !!user.reset_at);
   const q = useQuestionnaire({ enabled: check });
   if (user?.role === "coach") return <Navigate to="/coach" replace />;
   if (user?.role === "viewer") return <Navigate to="/admin/activity" replace />;
