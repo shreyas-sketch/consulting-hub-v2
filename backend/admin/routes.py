@@ -558,7 +558,9 @@ async def set_status(user_id: str, body: StatusIn, admin: dict = Admin):
     u = await _user(user_id)
     if str(u["_id"]) == str(admin["_id"]):
         raise BadRequest("You can't change your own status.", code="self")
-    await db().users.update_one({"_id": u["_id"]}, {"$set": {"status": body.status}})
+    # A change by hand ends any sign-up day lock: its tag must not make a later revoke by hand look like a day lock.
+    await db().users.update_one({"_id": u["_id"]}, {"$set": {"status": body.status},
+                                                    "$unset": {"lock_batch": "", "locked_at": "", "locked_by": ""}})
     billing = await _stop_billing(user_id) if body.status == "revoked" else None
     return {**(await user_detail(user_id, admin)), "billing": billing}
 

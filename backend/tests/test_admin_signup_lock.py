@@ -93,3 +93,17 @@ def test_restore_can_leave_out_the_tools_and_is_admin_only(client, mdb):
     login(client, phone="9876500022")
     assert client.get("/api/admin/users/restore-since", params={"date": DAY}).status_code == 403
     assert client.post("/api/admin/users/restore-since", json={"date": DAY, "ids": [a]}).status_code == 403
+
+
+def test_revoke_by_hand_after_a_day_lock_counts_as_by_hand(client, mdb):
+    a = _member(client, mdb, "9876500031", "Locked Then By Hand", IN_DAY)
+    qa_login(client, role="admin")
+    client.post("/api/admin/users/signup-lock", json={"date": DAY, "ids": [a]})
+    client.post(f"/api/admin/users/{a}/status", json={"status": "active"})
+    client.post(f"/api/admin/users/{a}/status", json={"status": "revoked"})
+
+    row = client.get("/api/admin/users/restore-since", params={"date": DAY}).json()["revoked"][0]
+    assert row["id"] == a and row["by_hand"] is True and row["lock_day"] is None
+    r = client.post("/api/admin/users/signup-unlock", json={"date": DAY, "ids": []})      # the day's unlock leaves it alone
+    assert r.json()["unlocked"] == 0
+    assert run(mdb.users.find_one({"name": "Locked Then By Hand"}))["status"] == "revoked"
