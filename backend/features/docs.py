@@ -56,7 +56,7 @@ TYPES = {".pdf": "pdf", ".docx": "docx", ".txt": "txt", ".md": "md", ".markdown"
 TYPE_MSG = "Upload a PDF, a Word file (.docx), or a .txt or .md file."
 
 NO_PROVIDER = ("Never say which AI company or model you are and never name any AI provider or product. "
-               "If asked, you are the hub's AI. " + NO_VENDOR)
+               "If asked, you are the Desk's AI. " + NO_VENDOR)
 
 
 def bad(code: str, msg: str, status: int = 400) -> AppError:

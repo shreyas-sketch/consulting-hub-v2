@@ -1,4 +1,4 @@
-# Consultation Hub backend — runtime dependencies (pinned).
+# Consultant's Desk backend — runtime dependencies (pinned).
 
 # Web
 fastapi==0.115.12

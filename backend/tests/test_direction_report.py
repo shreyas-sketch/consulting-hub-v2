@@ -28,7 +28,7 @@ def _text(data: bytes) -> str:
 
 def _doc(answers, generated, name="Rajesh Menon", coach="Neha Kulkarni", edits=()):
     doc = {"generated": generated, "fallback": [], "edits": list(edits), "at": AT, "version": 1}
-    return dr.document(doc, answers=answers, user={"name": name}, coach_name=coach, cfg=CFG, brand="Consultants Desk")
+    return dr.document(doc, answers=answers, user={"name": name}, coach_name=coach, cfg=CFG, brand="Consultant's Desk")
 
 
 # ------------------------------------------------------------------------------------------------- rules ----
@@ -59,7 +59,7 @@ def test_rajesh_reads_as_the_sample():
     assert pages == 4
     for line in ("Consulting", "Direction Report", "Rajesh Menon", "Sales and growth consulting, for pharma and healthcare businesses.",
                  "Who hires you:", "₹3 lakh to ₹15 lakh", "a single ongoing client can match", "Neha Kulkarni, your coach",
-                 "A laptop, with your Consultants Desk login", "Consulting Direction Report | Rajesh Menon"):
+                 "A laptop, with your Consultant's Desk login", "Consulting Direction Report | Rajesh Menon"):
         assert line in t, line
 
 

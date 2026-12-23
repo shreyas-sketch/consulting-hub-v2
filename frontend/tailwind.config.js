@@ -1,5 +1,5 @@
 /** @type {import('tailwindcss').Config} */
-// Consultation Hub tokens live in src/index.css (--bz-* vars, "graph paper": paper, navy binder, cobalt, teal for AI).
+// Consultant's Desk tokens live in src/index.css (--bz-* vars, "graph paper": paper, navy binder, cobalt, teal for AI).
 module.exports = {
   content: ["./src/**/*.{js,jsx,ts,tsx}", "./public/index.html"],
   theme: {

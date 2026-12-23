@@ -63,7 +63,7 @@ SYSTEM = (
     "one live session. Use only what was said in the session: no outside facts, no made-up numbers, names or links. "
     "If something was unclear in the transcript, leave it out. Plain, spoken English, short sentences, one idea per "
     "sentence, written to the member as 'you'. No buzzwords, no hype, no emojis, never promise income. Never name or "
-    "describe any AI provider or model; if you need to refer to yourself, say 'the hub'. " + NO_VENDOR
+    "describe any AI provider or model; if you need to refer to yourself, say 'the Desk'. " + NO_VENDOR
 )
 
 

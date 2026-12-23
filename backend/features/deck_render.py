@@ -466,10 +466,10 @@ def render_pdf(slides: list, *, title: str, author: str, photos: dict | None = N
     c = rl_canvas.Canvas(buf, pagesize=(W, H), pageCompression=1)
     c.setTitle(title[:200])
     c.setAuthor(author[:100])
-    c.setCreator("Consultation Hub")
+    c.setCreator("Consultant's Desk")
     c.setSubject("")
     if hasattr(c, "setProducer"):
-        c.setProducer("Consultation Hub")
+        c.setProducer("Consultant's Desk")
     for sl in slides:
         _pdf_bg(c, sl["bg"])
         for it in sl["items"]:

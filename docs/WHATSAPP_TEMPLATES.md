@@ -35,10 +35,10 @@ A new practice case is ready for you.
 
 {{1}}
 
-Tap the button to open it in Consultation Hub.
+Tap the button to open it in Consultant's Desk.
 ```
 
-- **Button:** URL button, text `Open in Consultation Hub`, dynamic URL `https://<your app address>/{{1}}`
+- **Button:** URL button, text `Open in Consultant's Desk`, dynamic URL `https://<your app address>/{{1}}`
 - **Sample for body {{1}}:** This week's case is ready — Growing fast, earning less: a Pune food company's sales are up 30% but profit fell. Solve it and get your score.
 - **Sample for button {{1}}:** `app/cases`
 
@@ -55,10 +55,10 @@ Reminder about your group call.
 
 {{1}}
 
-Tap the button to open it in Consultation Hub.
+Tap the button to open it in Consultant's Desk.
 ```
 
-- **Button:** URL button, text `Open in Consultation Hub`, dynamic URL `https://<your app address>/{{1}}`
+- **Button:** URL button, text `Open in Consultant's Desk`, dynamic URL `https://<your app address>/{{1}}`
 - **Sample for body {{1}}:** Group call with Akshat tomorrow at 7:00 pm — Pricing your first project. The joining link is on the Calls page.
 - **Sample for button {{1}}:** `app/calls`
 
@@ -75,10 +75,10 @@ Your session recap is ready.
 
 {{1}}
 
-Tap the button to open it in Consultation Hub.
+Tap the button to open it in Consultant's Desk.
 ```
 
-- **Button:** URL button, text `Open in Consultation Hub`, dynamic URL `https://<your app address>/{{1}}`
+- **Button:** URL button, text `Open in Consultant's Desk`, dynamic URL `https://<your app address>/{{1}}`
 - **Sample for body {{1}}:** Session recap: Bootcamp Day 1 — the summary, your action list and the audio are ready.
 - **Sample for button {{1}}:** `app/recaps`
 
@@ -95,10 +95,10 @@ An update on your bootcamp task.
 
 {{1}}
 
-Tap the button to open it in Consultation Hub.
+Tap the button to open it in Consultant's Desk.
 ```
 
-- **Button:** URL button, text `Open in Consultation Hub`, dynamic URL `https://<your app address>/{{1}}`
+- **Button:** URL button, text `Open in Consultant's Desk`, dynamic URL `https://<your app address>/{{1}}`
 - **Sample for body {{1}}:** The team reviewed your bootcamp task — Build your offer: two changes suggested before you share it.
 - **Sample for button {{1}}:** `app/bootcamps`
 
@@ -115,10 +115,10 @@ The support team has replied to you.
 
 {{1}}
 
-Tap the button to open it in Consultation Hub.
+Tap the button to open it in Consultant's Desk.
 ```
 
-- **Button:** URL button, text `Open in Consultation Hub`, dynamic URL `https://<your app address>/{{1}}`
+- **Button:** URL button, text `Open in Consultant's Desk`, dynamic URL `https://<your app address>/{{1}}`
 - **Sample for body {{1}}:** The team replied: Can't find my workbook — It's in Recordings and workbooks under Day 2.
 - **Sample for button {{1}}:** `app/support`
 
@@ -135,10 +135,10 @@ Your question has an answer.
 
 {{1}}
 
-Tap the button to open it in Consultation Hub.
+Tap the button to open it in Consultant's Desk.
 ```
 
-- **Button:** URL button, text `Open in Consultation Hub`, dynamic URL `https://<your app address>/{{1}}`
+- **Button:** URL button, text `Open in Consultant's Desk`, dynamic URL `https://<your app address>/{{1}}`
 - **Sample for body {{1}}:** Akshat answered your question — How do I price my first project?
 - **Sample for button {{1}}:** `app/akshat-ai`
 
@@ -155,10 +155,10 @@ Your monthly update is ready.
 
 {{1}}
 
-Tap the button to open it in Consultation Hub.
+Tap the button to open it in Consultant's Desk.
 ```
 
-- **Button:** URL button, text `Open in Consultation Hub`, dynamic URL `https://<your app address>/{{1}}`
+- **Button:** URL button, text `Open in Consultant's Desk`, dynamic URL `https://<your app address>/{{1}}`
 - **Sample for body {{1}}:** Your Progress Report is ready to make — see how far you came in the last 30 days.
 - **Sample for button {{1}}:** `app/progress`
 
@@ -175,10 +175,10 @@ A follow-up is due today.
 
 {{1}}
 
-Tap the button to open it in Consultation Hub.
+Tap the button to open it in Consultant's Desk.
 ```
 
-- **Button:** URL button, text `Open in Consultation Hub`, dynamic URL `https://<your app address>/{{1}}`
+- **Button:** URL button, text `Open in Consultant's Desk`, dynamic URL `https://<your app address>/{{1}}`
 - **Sample for body {{1}}:** Follow up with Rakesh Shah today — proposal for Shreeji Foods, follow-up 2 of 3. Your message is drafted.
 - **Sample for button {{1}}:** `app/proposals`
 
@@ -195,10 +195,10 @@ You have a new diagnostic answer.
 
 {{1}}
 
-Tap the button to open it in Consultation Hub.
+Tap the button to open it in Consultant's Desk.
 ```
 
-- **Button:** URL button, text `Open in Consultation Hub`, dynamic URL `https://<your app address>/{{1}}`
+- **Button:** URL button, text `Open in Consultant's Desk`, dynamic URL `https://<your app address>/{{1}}`
 - **Sample for body {{1}}:** New diagnostic answer from Neha Mehta — score 42 of 100, her report is ready.
 - **Sample for button {{1}}:** `app/diagnostic`
 
@@ -215,10 +215,10 @@ Someone wrote to you through your website.
 
 {{1}}
 
-Tap the button to open it in Consultation Hub.
+Tap the button to open it in Consultant's Desk.
 ```
 
-- **Button:** URL button, text `Open in Consultation Hub`, dynamic URL `https://<your app address>/{{1}}`
+- **Button:** URL button, text `Open in Consultant's Desk`, dynamic URL `https://<your app address>/{{1}}`
 - **Sample for body {{1}}:** New message from your website — Amit Shah, Head of Operations, asked about a cost review.
 - **Sample for button {{1}}:** `app/website`
 

@@ -1,4 +1,4 @@
-// Axios instance for the Consultation Hub API (docs/API_CONTRACT.md).
+// Axios instance for the Consultant's Desk API (docs/API_CONTRACT.md).
 // Same origin in production; set REACT_APP_BACKEND_URL only when the API lives on another host.
 import axios from "axios";
 

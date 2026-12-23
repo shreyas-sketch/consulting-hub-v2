@@ -41,7 +41,7 @@ function SkillBars() {
 
 export default function Inside() {
   const { user } = useAuth();
-  const cta = user ? { to: "/app", label: "Open the hub" } : { to: "/login?src=inside", label: "Open your free account" };
+  const cta = user ? { to: "/app", label: "Open the Desk" } : { to: "/login?src=inside", label: "Open your free account" };
   return (
     <PublicLayout wide>
       <section className="px-4 md:px-8 pt-10 sm:pt-16 pb-12 max-w-[1120px] mx-auto grid gap-10 lg:grid-cols-[1.15fr_0.85fr] items-center">

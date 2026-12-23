@@ -234,7 +234,7 @@ async def set_visibility(body: VisibilityIn, user: dict = Depends(_open)):
     if not doc or not doc.get("pages"):
         raise BadRequest("Build your website first.", code="no_site")
     if body.online and doc.get("admin_offline"):
-        raise Forbidden("This website was taken offline by the hub team. Please contact them.", code="admin_offline")
+        raise Forbidden("This website was taken offline by the Desk team. Please contact them.", code="admin_offline")
     await db().hosted_sites.update_one({"id": doc["id"]}, {"$set": {"online": body.online, "updated_at": S.now()}})
     return await _view(user)
 
@@ -306,7 +306,7 @@ async def different_colours(user: dict = Depends(_open)):
 async def employz_code(origin: str = "", user: dict = Depends(_open)):
     await _need_mentee(user, "The Employz.ai code and extra pages")
     if not (re.fullmatch(r"https://[A-Za-z0-9.-]+(:\d+)?", origin) or re.fullmatch(r"http://(localhost|127\.0\.0\.1)(:\d+)?", origin)):
-        raise BadRequest("Open this page from the hub's own address.", code="origin")
+        raise BadRequest("Open this page from the Desk's own address.", code="origin")
     doc = await _mine(user)
     if not doc or not doc.get("pages") or not doc.get("template"):
         raise NotFound("Create your website first.")
