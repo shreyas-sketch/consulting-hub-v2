@@ -17,6 +17,7 @@ export default function OtpLogin({ onDone, onStep }) {
   const [busy, setBusy] = useState(false);
   const [wait, setWait] = useState(0);
   const codeRef = useRef(null);
+  const nameRef = useRef(null);
 
   useEffect(() => { onStep?.(step, ch); }, [step, ch]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
@@ -39,6 +40,7 @@ export default function OtpLogin({ onDone, onStep }) {
 
   const verify = async (value = code) => {
     if (value.length !== 6 || busy) return;
+    if (ch?.is_new && !/\p{L}/u.test(name)) { setErr("Enter your name to create your account."); nameRef.current?.focus(); return; }
     setErr(""); setBusy(true);
     const r = await verifyOtp({ challengeId: ch?.challenge_id, phone: digits(phone).slice(-10), code: value,
       name: ch?.is_new ? name : undefined, utm: getUtm(), deviceId: deviceId() });
@@ -86,8 +88,8 @@ export default function OtpLogin({ onDone, onStep }) {
       </label>
       {ch?.is_new && (
         <label className="block">
-          <span className="block text-[12px] font-semibold text-bz-muted mb-2">Your name (optional)</span>
-          <input type="text" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Ramesh" maxLength={60}
+          <span className="block text-[12px] font-semibold text-bz-muted mb-2">Your name</span>
+          <input ref={nameRef} type="text" autoComplete="name" aria-required="true" value={name} onChange={(e) => { setName(e.target.value); setErr(""); }} placeholder="e.g. Ramesh" maxLength={60}
             data-testid="login-name" className={inputCls} />
         </label>
       )}
