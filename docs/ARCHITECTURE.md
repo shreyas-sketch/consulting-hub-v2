@@ -1,7 +1,7 @@
 # Architecture
 
-How the Consultation Hub is put together, and the rules that keep it that way. For *what* the app does, read
-`CONSULTATION_HUB_A_TO_Z.md`; for how to write a tool, `BUILD_GUIDE.md`.
+How the Consultant's Desk is put together, and the rules that keep it that way. For *what* the app does, read
+`CONSULTANTS_DESK_A_TO_Z.md`; for how to write a tool, `BUILD_GUIDE.md`.
 
 ---
 

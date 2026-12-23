@@ -1,4 +1,4 @@
-// Admin › Recordings and workbooks: add videos (YouTube / Vimeo play inside the hub), links and workbooks.
+// Admin › Recordings and workbooks: add videos (YouTube / Vimeo play inside the Desk), links and workbooks.
 // A workbook can be a link or an uploaded PDF (up to 15 MB, served to members after a plan check).
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -58,7 +58,7 @@ function Editor({ edit, onClose, onSaved }) {
             </Select>
           </Field>
         </div>
-        <Field label={v.kind === "workbook" ? "Link (optional if you upload a PDF)" : "Link"} hint={v.kind === "video" ? "YouTube and Vimeo links play inside the hub. Other links open in a new tab." : undefined}>
+        <Field label={v.kind === "workbook" ? "Link (optional if you upload a PDF)" : "Link"} hint={v.kind === "video" ? "YouTube and Vimeo links play inside the Desk. Other links open in a new tab." : undefined}>
           <Input value={v.url} onChange={set("url")} maxLength={500} placeholder="https://…" data-testid="library-url" />
         </Field>
         {v.kind === "workbook" && (

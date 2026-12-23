@@ -87,7 +87,7 @@ function SideNav({ onGo, groups, viewer }) {
       <div className="mt-auto px-2 pt-3 border-t border-bz-line flex items-center justify-between gap-2">
         {viewer
           ? <button type="button" onClick={onLogout} className="text-[13px] font-bold text-bz-gold min-h-[40px] inline-flex items-center" data-testid="viewer-logout">Log out</button>
-          : <Link to="/app" className="text-[13px] font-bold text-bz-gold min-h-[40px] inline-flex items-center">Open the hub</Link>}
+          : <Link to="/app" className="text-[13px] font-bold text-bz-gold min-h-[40px] inline-flex items-center">Open the Desk</Link>}
       </div>
     </div>
   );

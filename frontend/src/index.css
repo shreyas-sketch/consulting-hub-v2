@@ -2,7 +2,7 @@
 @tailwind components;
 @tailwind utilities;
 
-/* ==== Consultation Hub tokens: "graph paper" (Option A) =====================================================
+/* ==== Consultant's Desk tokens: "graph paper" (Option A) =====================================================
    The member works on pale squared paper (a consultant's working pad); the binder around it (sidebar, top bar,
    bottom bar, drawers) is deep navy. Token names keep the --bz-* prefix every component already uses.
    cobalt (gold*)  = the one signal: primary action, links, where you are, key numbers

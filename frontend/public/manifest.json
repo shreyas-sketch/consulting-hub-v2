@@ -1,6 +1,6 @@
 {
-  "short_name": "Consultation Hub",
-  "name": "Consultation Hub — AD × SK",
+  "short_name": "Consultant's Desk",
+  "name": "Consultant's Desk — AD × SK",
   "icons": [{ "src": "logo.svg", "type": "image/svg+xml", "sizes": "any" }],
   "start_url": "/app",
   "display": "standalone",

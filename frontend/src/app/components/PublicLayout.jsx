@@ -18,7 +18,7 @@ export default function PublicLayout({ children, wide = false }) {
         <div className={`mx-auto ${w} px-4 md:px-8 h-16 flex items-center justify-between gap-3`}>
           <Link to="/" aria-label={`${brand.name} home`}><Logo word="hidden min-[360px]:flex" /></Link>
           {user ? (
-            <Link to="/app" data-testid="open-app" className="inline-flex items-center min-h-[44px] px-5 rounded-bzbtn bg-bz-gold text-bz-on-accent font-extrabold text-[14px]">Open the hub</Link>
+            <Link to="/app" data-testid="open-app" className="inline-flex items-center min-h-[44px] px-5 rounded-bzbtn bg-bz-gold text-bz-on-accent font-extrabold text-[14px]">Open the Desk</Link>
           ) : (
             <Link to="/login" data-testid="header-login" className="inline-flex items-center min-h-[44px] px-5 rounded-bzbtn border border-bz-rule font-bold text-[14px] hover:border-bz-gold">Log in</Link>
           )}

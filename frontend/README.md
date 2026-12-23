@@ -1,4 +1,4 @@
-# Consultation Hub web (frontend)
+# Consultant's Desk web (frontend)
 
 React 19 (CRA + craco), Tailwind 3, react-router 7, TanStack Query 5. Built into the Docker image and served by FastAPI.
 

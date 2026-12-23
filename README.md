@@ -1,4 +1,4 @@
-# Consultation Hub (new app)
+# Consultant's Desk (new app)
 
 The software layer of Akshat Dani's High Value Consulting funnel. Logo AD × SK.
 
@@ -28,7 +28,7 @@ Calls are group calls only. There are no one-to-one calls anywhere in the app.
 **Outside services**: Razorpay (payments), MSG91 (SMS login codes), AiSensy (WhatsApp), Anthropic (all AI text and web
 search), Google Gemini (pitch videos and audio). Decks are made by the app itself.
 
-**Start here**: `docs/CONSULTATION_HUB_A_TO_Z.md` explains the whole app in plain words; `docs/ARCHITECTURE.md` explains how the code is structured.
+**Start here**: `docs/CONSULTANTS_DESK_A_TO_Z.md` explains the whole app in plain words; `docs/ARCHITECTURE.md` explains how the code is structured.
 
 ## Layout
 

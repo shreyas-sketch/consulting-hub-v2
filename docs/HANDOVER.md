@@ -1,6 +1,6 @@
 # Handover
 
-The whole app, A to Z, in plain words: `docs/CONSULTATION_HUB_A_TO_Z.md`.
+The whole app, A to Z, in plain words: `docs/CONSULTANTS_DESK_A_TO_Z.md`.
 
 ## What the developer needs to set up
 

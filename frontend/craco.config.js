@@ -1,4 +1,4 @@
-// craco.config.js — Consultation Hub web build.
+// craco.config.js — Consultant's Desk web build.
 const path = require("path");
 
 module.exports = {

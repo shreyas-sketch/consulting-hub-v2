@@ -84,7 +84,7 @@ def text_list(v, n_items: int, n_chars: int) -> list[str]:
 
 # ---------------------------------------------------------------- AI output guards ----
 # Put NO_VENDOR in every system prompt. Run anything a member (or their client) reads through strip_providers.
-NO_VENDOR = ("Never name or hint at any AI company, model or tool behind this; you are simply the hub's assistant. "
+NO_VENDOR = ("Never name or hint at any AI company, model or tool behind this; you are simply the Desk's assistant. "
              "No emojis.")
 
 PROVIDER_WORDS = re.compile(

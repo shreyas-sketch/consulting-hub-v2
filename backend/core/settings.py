@@ -83,7 +83,7 @@ class _App:
 
     @property
     def brand_name(self) -> str:
-        return env_str("BRAND_NAME", "Consultation Hub")
+        return env_str("BRAND_NAME", "Consultant's Desk")
 
     @property
     def public_base_url(self) -> str:

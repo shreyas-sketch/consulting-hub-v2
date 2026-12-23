@@ -358,7 +358,7 @@ function EmployzCode({ updatedAt }) {
           </article>
         ))}
       </div>
-      <Note className="mt-4">Your photo and logo load from the hub, so keep your hub account active. If you change your answers and rebuild here, copy the code again.</Note>
+      <Note className="mt-4">Your photo and logo load from the Desk, so keep your Desk account active. If you change your answers and rebuild here, copy the code again.</Note>
     </Card>
   );
 }

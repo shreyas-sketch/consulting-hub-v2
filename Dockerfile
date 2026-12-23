@@ -1,6 +1,6 @@
 # One image: React build served by FastAPI.
-# Build:  docker build -t consultation-hub .
-# Run:    docker run -p 8001:8001 --env-file backend/.env consultation-hub
+# Build:  docker build -t consultants-desk .
+# Run:    docker run -p 8001:8001 --env-file backend/.env consultants-desk
 
 # ---------- 1. Web build ----------
 FROM node:22-alpine AS web
