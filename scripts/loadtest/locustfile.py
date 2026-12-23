@@ -105,7 +105,7 @@ class Member(HttpUser):
         r = self.client.post("/api/auth/otp/request", json={"phone": phone}, name="otp request")
         d = r.json()
         self.client.post("/api/auth/otp/verify", json={"challenge_id": d["challenge_id"], "phone": phone,
-                                                       "code": d.get("dev_code") or "000000"}, name="otp verify")
+                                                       "code": d.get("dev_code") or "000000", "name": "Load Test"}, name="otp verify")
         self.conv = None
 
     @task(4)

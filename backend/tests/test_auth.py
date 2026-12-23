@@ -32,13 +32,15 @@ def test_bad_phone_and_wrong_code(client):
     assert client.post("/api/auth/otp/request", json={"phone": "12345"}).status_code == 400
     d = client.post("/api/auth/otp/request", json={"phone": "9876500000"}).json()
     wrong = "111111" if d["dev_code"] != "111111" else "222222"
-    r = client.post("/api/auth/otp/verify", json={"challenge_id": d["challenge_id"], "phone": "9876500000", "code": wrong})
+    r = client.post("/api/auth/otp/verify", json={"challenge_id": d["challenge_id"], "phone": "9876500000", "code": wrong,
+                                                  "name": "Asha"})
     assert r.status_code == 400 and r.json()["detail"]["code"] == "wrong_code"
 
 
 def test_qa_bypass_code(client):
     d = client.post("/api/auth/otp/request", json={"phone": "9876500001"}).json()
-    r = client.post("/api/auth/otp/verify", json={"challenge_id": d["challenge_id"], "phone": "9876500001", "code": "000000"})
+    r = client.post("/api/auth/otp/verify", json={"challenge_id": d["challenge_id"], "phone": "9876500001", "code": "000000",
+                                                  "name": "Asha"})
     assert r.status_code == 200
 
 
@@ -93,3 +95,17 @@ def test_whatsapp_only_setup_never_offers_or_breaks_on_sms(client):
         assert r.json()["channel"] == "whatsapp" and len(wa.sent) == 2
     finally:
         routes.use_senders(None)
+
+
+def test_a_new_account_needs_a_name_and_the_code_still_works(client, mdb):
+    phone = "9876500042"
+    d = client.post("/api/auth/otp/request", json={"phone": phone}).json()
+    body = {"challenge_id": d["challenge_id"], "phone": phone, "code": d["dev_code"]}
+    for name in (None, "", "   ", "12."):
+        r = client.post("/api/auth/otp/verify", json={**body, "name": name})
+        assert r.status_code == 400 and r.json()["detail"]["code"] == "name_required", r.text
+    assert run(mdb.users.count_documents({"phone": "+91" + phone})) == 0
+    r = client.post("/api/auth/otp/verify", json={**body, "name": " रमेश "})               # same code, not used up
+    assert r.status_code == 200 and r.json()["is_new"] and r.json()["user"]["name"] == "रमेश"
+    run(mdb.otp_challenges.delete_many({}))                                                 # skip the resend wait
+    assert login(client, phone=phone, name=None)["is_new"] is False                        # later logins don't ask

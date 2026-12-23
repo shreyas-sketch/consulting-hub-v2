@@ -1,7 +1,7 @@
 """Mobile OTP login that also signs people up.
 
 POST /api/auth/otp/request  {phone, channel?}                      → {challenge_id, channel, sent_to, expires_in, resend_in, is_new, dev_code?}
-POST /api/auth/otp/verify   {challenge_id, phone, code, name?, utm?, device_id?} → {user, is_new} + cookies
+POST /api/auth/otp/verify   {challenge_id, phone, code, name (required for a new account), utm?, device_id?} → {user, is_new} + cookies
 PATCH /api/auth/profile     {name?, email?}                         → {user}
 
 A new number gets an account on verify: webinar attendees scan the QR, type their
@@ -176,6 +176,10 @@ async def otp_verify(body: OtpVerifyIn, request: Request, response: Response):
         phone = normalise_in_mobile(body.phone)
     except InvalidPhone as e:
         raise BadRequest(str(e), code="invalid_phone")
+    user = await db.users.find_one({"phone": phone})
+    # A new account needs a name. Checked before the code, so a missing name doesn't use the code up.
+    if user is None and not any(c.isalpha() for c in body.name or ""):
+        raise BadRequest("Enter your name to create your account.", code="name_required")
     anon = events.anon_id_from(request)
     if not await _qa_bypass(db, body.challenge_id, phone, body.code.strip()):
         await otp_service.verify_otp(db, body.challenge_id, phone, body.code, anon_id=anon)
