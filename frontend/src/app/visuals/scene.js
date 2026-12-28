@@ -1,8 +1,10 @@
-// A visual → a scene. visual = {shape, family, layout, style, data, mode?, look?, font?, bg?, colors?, el?, extras?, size?, phone?}
+// A visual → a scene. visual = {shape, family, layout, style, data, mode?, look?, font?, bg?, colors?, el?, extras?, size?, sign?, phone?}
+//   sign    {name, title}              whose work it is, written under the drawing
 //   phone   draw the portrait version for a phone screen, where the layout has one
 //   colors  {item number: hex}         the member's own colour for an item
 //   el      {element: {dx, dy, k, fill, hide}}   moved, resized, recoloured or hidden words and icons
 //   extras  [{id, type: icon|text|rect|circle|arrow, x, y, w, h, name?, text?, color}]   added by the member
+import { legible } from "./color";
 import { boxOf, Draw } from "./draw";
 import { ITEM_LAYOUTS } from "./layouts-items";
 import { MORE_LAYOUTS } from "./layouts-more";
@@ -59,8 +61,17 @@ export function buildScene(v, brand) {
   const cx = (base[0] + base[2]) / 2;
   const w = Math.max(phone ? 340 : 460, base[2] - base[0]);
   let top = base[1] - (phone ? 24 : 34);
+  // On a phone the name sits under the title, where it is seen without scrolling.
+  if (phone && v.sign?.title) top -= d.text("sign.title", cx, top, { value: v.sign.title, w, size: 14.5, valign: "bottom", fill: st.muted }) + 1;
+  if (phone && v.sign?.name) top -= d.text("sign.name", cx, top, { value: v.sign.name, w, size: 16.5, weight: 700, valign: "bottom", fill: legible(st.palette[0], st.bg, 4.5) }) + 8;
   if (v.data.note) top -= d.text("note", cx, top, { w: Math.min(640, w), size: phone ? 15 : 14.5, valign: "bottom", fill: st.muted }) + 8;
   d.text("title", cx, top, { w: phone ? w : Math.max(480, Math.min(w, 760)), size: phone ? 25 : 27, weight: 700, valign: "bottom" });
+  if (!phone && (v.sign?.name || v.sign?.title)) {
+    const y = base[3] + 36;
+    d.path(rect(cx - 22, y, 44, 4, 2), { fill: st.palette[0], el: "sign.bar" });
+    const h = d.text("sign.name", cx, y + 14, { value: v.sign.name, w: Math.min(w, 520), size: 18, weight: 700 });
+    d.text("sign.title", cx, y + 16 + h, { value: v.sign.title, w: Math.min(w, 520), size: 14.5, fill: st.muted });
+  }
   (v.extras || []).forEach((x) => addExtra(d, x));
 
   let items = d.items.filter((it) => !(v.el?.[it.el]?.hide)).map((it) => adjust(it, v.el?.[it.el]));

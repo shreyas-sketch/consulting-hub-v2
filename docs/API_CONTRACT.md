@@ -466,6 +466,7 @@ Public pages outside `/api`: `/s/{slug}` and `/s/{slug}/{page}` (member websites
 - `GET /api/visual-docs/{doc_id}`
 - `PUT /api/visual-docs/{doc_id}`
 - `GET /api/visual-docs`
+- `GET /api/visual-docs/starters`
 - `POST /api/visual-docs`
 - `POST /api/visual-docs/export`
 - `POST /api/visual-docs/import`

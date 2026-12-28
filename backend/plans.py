@@ -65,10 +65,10 @@ FEATURES: dict[str, dict] = {
     "li_posts": {"min": "free", "name": "LinkedIn Posts"},
     "plan_of_action": {"min": "free", "name": "Plan of Action"},
     "practice": {"min": "free", "name": "Practice in Pictures"},
+    "visuals": {"min": "free", "name": "Visual Builder"},       # free: 3 for life
     # ₹1,999 plan
     "linkedin_improve": {"min": "member", "name": "LinkedIn rewrites"},
     "presentation": {"min": "member", "name": "Presentation Builder"},
-    "visuals": {"min": "member", "name": "Visual Builder"},
     "website": {"min": "member", "name": "Website Builder"},   # the older builder (/s/<name>); off the menu
     "my_website": {"min": "free", "name": "Website"},           # the Website tab: every account gets a site (/i/<name>)
     "listen": {"min": "member", "name": "Listen mode"},
@@ -124,7 +124,7 @@ def team_rule(user, feature: str) -> Optional[bool]:
 # so no upgrade is offered. The Presentation Builder and the Website tab are open to every account too, as if the team
 # had opened them for each person (so a deck counts against the ₹1,999 plan's allowance, even on a free account).
 EVENT_FEATURES = frozenset({"readiness", "start", "frameworks", "linkedin", "li_posts", "brief", "plan_of_action",
-                            "practice", "presentation", "my_website"})
+                            "practice", "visuals", "presentation", "my_website"})
 
 
 def event_day() -> bool:
@@ -173,7 +173,7 @@ LIMITS: dict[str, dict[str, Optional[int]]] = {
     "poa": _lim(4, 8, 8, free=3),              # Plan of Action (free: made again after finishing a skipped step)
     # ₹1,999 plan
     "presentation": _lim(2, 6, 6),
-    "visuals": _lim(10, 30, 30),
+    "visuals": _lim(10, 30, 30, free=3),
     "audio": _lim(5, 10, 10),            # Listen mode and Insight Pack audio
     "doc_q": _lim(60, 150, 300),         # questions to Doc Reader and Research Notebook
     "progress": _lim(1, 1, 1),
@@ -256,7 +256,7 @@ async def cap_lock(db, user, name: str, wait_s: float = 3.0):
 CATALOG = [
     {"id": "free", "name": "Free account", "periods": [], "features": [
         "Made on the webinar: your Readiness Score, Niche Snapshot, Goal Map, one live case and one Meeting Brief",
-        "LinkedIn Score, once", "Everything you made stays in My Consulting File"]},
+        "LinkedIn Score, once", "Visual Builder: 3 visuals", "Everything you made stays in My Consulting File"]},
     {"id": "member", "name": "₹1,999 plan", "periods": [
         {"period": "monthly", "price_inr": 1999, "total_inr": total_inr("member", "monthly")},
         {"period": "yearly", "price_inr": 20000, "total_inr": total_inr("member", "yearly")}], "features": [
@@ -509,7 +509,8 @@ async def consume(db, user: dict, feature: str, plan: Optional[str] = None) -> d
         nxt = _next_plan(plan, feature, cap)
         unit = LIMIT_UNITS.get(feature, FEATURE_NAMES.get(feature, feature) + " uses")
         if plan == "free":
-            msg = f"You've used your free go on the webinar. The {LABELS['member']} gives you {LIMITS[feature]['member'] or 'more'} {unit} a month."
+            went = f"your {cap} free {unit}" if (cap or 1) > 1 else "your free go on the webinar"
+            msg = f"You've used {went}. The {LABELS['member']} gives you {LIMITS[feature]['member'] or 'more'} {unit} a month."
         else:
             msg = f"You've used all {cap} {unit} this month." + (f" {LABELS[nxt]} gives you more." if nxt else " It resets on the 1st.")
         raise LimitReached(msg, feature=feature, used=used, limit=cap, plan_needed=nxt, once=plan == "free")

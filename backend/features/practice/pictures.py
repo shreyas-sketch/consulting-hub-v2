@@ -1,6 +1,7 @@
 """Saved answers → pictures. Every fact and number comes from the person's own answers; nothing here uses AI."""
 from __future__ import annotations
 
+import hashlib
 from typing import Optional
 
 from util import inr
@@ -42,6 +43,15 @@ def cut(s: str, n: int) -> str:
     if len(s) <= n:
         return s
     return s[:n - 1].rsplit(" ", 1)[0].rstrip(",;:.") + "…"
+
+
+def facts(o: dict) -> str:
+    return "\n".join(f"{k}: {o[f]}" for k, f in (("Niche", "niche"), ("Clients", "who"), ("Problem", "problem"), ("Result", "result")) if o.get(f))
+
+
+def method_key(uid: str, o: dict) -> str:
+    """A method belongs to a person and the niche it was written for."""
+    return f"{uid}:{hashlib.sha256(facts(o).encode()).hexdigest()[:16]}"
 
 
 def _picture(key: str, kicker: str, say: str, family: str, layout: str, shape: str, data: dict) -> dict:
