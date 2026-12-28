@@ -17,6 +17,7 @@ export const qk = {
   },
   practice: ["practice"],
   visualDocs: {
+    start: ["visual-start"],
     all: ["visual-docs"],
     detail: (id) => ["visual-doc", id],
   },

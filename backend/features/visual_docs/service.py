@@ -20,13 +20,18 @@ from growth.clock import utcnow
 
 from .. import docs as reader
 from ..common import as_list, run_metered, text
+from ..practice.pictures import method_key
+from ..program_button import program_for
 from . import export, prompts, schemas
 from .repository import VisualDocRepository
 from .spec import SpecError, clean_idea, clean_visual, given_numbers
+from .starters import starters
 
 log = logging.getLogger("tools")
 indexes.register("visual_docs", [("user_id", 1), ("updated_at", -1)])
 indexes.register("visual_sets", [("user_id", 1), ("doc_id", 1), ("at", -1)])
+
+events.register("visual_saved", "Saved an image from the Visual Builder reveal — client", client=True)
 
 FEATURE = "visuals"
 MAX_DOCS = 200
@@ -119,6 +124,14 @@ class VisualDocService:
         uid = await self._open(user)
         return {"items": [schemas.row(d) for d in await self.repo.listing(uid)], "brand": schemas.brand(await self.repo.brand(uid))}
 
+    async def start(self, user: dict) -> dict:
+        """What the first screen offers: texts from their own answers, the name for "Make it mine", the program button."""
+        uid = await self._open(user)
+        o = await self.repo.option(uid)
+        m = await self.repo.method(method_key(uid, o)) if o else None
+        return {"starters": starters(o, m), "me": {"name": text(user.get("name"), 60), "title": text((o or {}).get("title"), 80)},
+                "program": await program_for(self.repo.db, user)}
+
     async def _create(self, uid: str, title: str, blocks: list[dict]) -> dict:
         if await self.repo.count(uid) >= MAX_DOCS:
             raise Conflict(f"You can keep {MAX_DOCS} pages. Delete one you don't need.", code="cap")
@@ -166,7 +179,7 @@ class VisualDocService:
             raise BadRequest("This text has no numbers to draw. Pick text with two or more numbers in it.", code="need_numbers")
 
         async def work(plan: str) -> dict:
-            raw = await llm.complete_json(task="visual_ideas", system=prompts.SYSTEM, prompt=prompts.build(body.text, body.before, body.after, want),
+            raw = await llm.complete_json(task="visual_ideas", system=prompts.SYSTEM, prompt=prompts.build(body.text, body.before, body.after, want, body.quick),
                                           fake=lambda: prompts.fake(body.text, want), model="strong", max_tokens=6000)
             good = []
             for idea in as_list(raw.get("ideas") if isinstance(raw, dict) else None)[:8]:

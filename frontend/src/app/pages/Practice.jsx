@@ -3,14 +3,15 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
-import { ArrowRight, Download, Play } from "lucide-react";
+import { Download, Play } from "lucide-react";
 import { track } from "@/lib/attribution";
 import { practiceApi, usePractice } from "@/services/practice";
 import { qk } from "@/services/queryKeys";
 import { Gate } from "../components/common";
+import ProgramButton from "../components/ProgramButton";
 import { Button, Card, ErrorLine, Label, LinkButton, Loadable, Note, PageHeader, RowLink, Select, Spinner } from "../components/ui";
 import { fileName, pngBlob, save } from "../visuals/exportScene";
-import Reveal from "../visuals/Reveal";
+import Reveal, { usePhone } from "../visuals/Reveal";
 import { buildScene } from "../visuals/scene";
 import { Glyph } from "../visuals/editor/bits";
 import { STYLES } from "../visuals/styles";
@@ -21,19 +22,8 @@ const SEEN = "practice-seen";
 const seenBefore = () => { try { return localStorage.getItem(SEEN) === "1"; } catch { return false; } };
 const markSeen = () => { try { localStorage.setItem(SEEN, "1"); } catch { /* private window */ } };
 
-const PHONE = "(max-width: 639px)";
-function usePhone() {
-  const [on, setOn] = useState(() => window.matchMedia(PHONE).matches);
-  useEffect(() => { const m = window.matchMedia(PHONE); const f = () => setOn(m.matches); m.addEventListener("change", f); return () => m.removeEventListener("change", f); }, []);
-  return on;
-}
-
 function Program({ d }) {
   const p = d.program;
-  const inside = p.link
-    ? <a href={p.link} target="_blank" rel="noopener noreferrer" onClick={() => track("program_clicked", { surface: "practice" })} data-testid="program-button"
-      className="mt-5 w-full sm:w-auto inline-flex items-center justify-center gap-2 min-h-[52px] px-6 rounded-bzbtn bg-bz-gold text-bz-on-accent font-bold text-[16px]">{p.label} <ArrowRight className="w-4 h-4" aria-hidden /></a>
-    : <LinkButton to="/app/plans?plan=l1&from=practice" onClick={() => track("program_clicked", { surface: "practice" })} className="mt-5 w-full sm:w-auto" data-testid="program-button">{p.label}</LinkButton>;
   return (
     <Card className="border-bz-gold" data-testid="program">
       <p className="font-display text-[26px] leading-tight">{p.in_program ? "Your program works on each of these" : p.title}</p>
@@ -46,7 +36,7 @@ function Program({ d }) {
           </li>
         ))}
       </ul>
-      {p.in_program ? <LinkButton to="/app/program" className="mt-5 w-full sm:w-auto" data-testid="program-button">Open your program</LinkButton> : inside}
+      {p.in_program ? <LinkButton to="/app/program" className="mt-5 w-full sm:w-auto" data-testid="program-button">Open your program</LinkButton> : <ProgramButton program={p} surface="practice" className="mt-5" />}
     </Card>
   );
 }

@@ -36,6 +36,15 @@ class VisualDocRepository(Repository):
         await self.db.visual_sets.delete_many({"doc_id": doc_id, "user_id": user_id})
         await self.db.visual_docs.delete_one({"_id": doc_id, "user_id": user_id})
 
+    async def option(self, user_id: str) -> Optional[dict]:
+        """The niche option they chose in Niche Snapshot."""
+        snap = await self.db.snapshots.find_one({"user_id": user_id}, sort=[("at", -1)])
+        opts = (snap or {}).get("options") or []
+        return opts[min(int(snap.get("chosen") or 0), len(opts) - 1)] if opts else None
+
+    async def method(self, key: str) -> Optional[dict]:
+        return ((await self.db.practice_methods.find_one({"_id": key})) or {}).get("data")
+
     async def add_set(self, row: dict) -> None:
         await self.db.visual_sets.insert_one(row)
 

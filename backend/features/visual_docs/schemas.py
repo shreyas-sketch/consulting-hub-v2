@@ -23,6 +23,7 @@ class IdeasIn(BaseModel):
     text: str = Field(..., min_length=12, max_length=6000)
     before: str = Field("", max_length=1500)
     after: str = Field("", max_length=1500)
+    quick: bool = False                                         # the reveal: fewer ideas, so a full room waits less
     want: Optional[Literal[tuple(FAMILIES)]] = None            # type: ignore[valid-type]
 
 

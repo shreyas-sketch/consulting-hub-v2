@@ -212,6 +212,9 @@ def clean_visual(raw: Any) -> dict:
             out[k] = r[k]
     if _hex(r.get("bg")):
         out["bg"] = _hex(r["bg"])
+    sign = {k: text(as_dict(r.get("sign")).get(k), n) for k, n in (("name", 60), ("title", 80))}
+    if any(sign.values()):
+        out["sign"] = sign
     colors = {k: _hex(v) for k, v in as_dict(r.get("colors")).items() if re.fullmatch(r"\d{1,2}", str(k)) and _hex(v)}
     if colors:
         out["colors"] = colors

@@ -38,7 +38,7 @@ export default function IdeasPanel({ set, busy, brand, onPick, onAgain, canRun, 
         <p className="text-[14px] font-semibold">Want something else?</p>
         <Select value={want} onChange={(e) => setWant(e.target.value)} aria-label="Kind of visual" data-testid="ideas-want">{WANTS.map(([k, n]) => <option key={k} value={k}>{n}</option>)}</Select>
         <Button variant="ai" className="w-full" disabled={!canRun} onClick={() => onAgain(want)} data-testid="ideas-again">Make new options</Button>
-        <Note className="text-center">Uses 1 visual.{usage?.limit != null ? ` ${Math.max(0, usage.limit - usage.used)} left this month.` : ""}</Note>
+        <Note className="text-center">Uses 1 visual.{usage?.limit != null ? ` ${Math.max(0, usage.limit - usage.used)} left${usage.once ? "" : " this month"}.` : ""}</Note>
       </div>
     </div>
   );

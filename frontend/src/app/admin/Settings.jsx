@@ -43,7 +43,7 @@ function Editor({ s, cases }) {
       </Card>
       <Card className="space-y-3">
         <Label>Program button</Label>
-        <p className="text-[13px] text-bz-muted -mt-1">Shown at the end of Practice in Pictures. Leave the link empty to open the L1 plan in the app.</p>
+        <p className="text-[13px] text-bz-muted -mt-1">Shown at the end of Practice in Pictures and after a few visuals in the Visual Builder. Leave the link empty to open the L1 plan in the app.</p>
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label="Heading"><Input value={f.btnTitle} onChange={(e) => setF({ ...f, btnTitle: e.target.value })} maxLength={80} /></Field>
           <Field label="Words on the button"><Input value={f.btnLabel} onChange={(e) => setF({ ...f, btnLabel: e.target.value })} maxLength={40} data-testid="settings-btn-label" /></Field>

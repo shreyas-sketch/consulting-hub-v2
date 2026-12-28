@@ -106,11 +106,13 @@ def test_edit_duplicate_delete_are_free(seeded_client):
     assert c.get(f"/api/visuals/{dup['id']}").status_code == 404                     # not yours
 
 
-def test_free_locked_and_limit(seeded_client, mdb):
+def test_free_gets_three_then_the_limit(seeded_client, mdb):
     c = seeded_client
     qa_login(c, plan="free")
+    for _ in range(3):
+        assert c.post("/api/visuals", json={"kind": "pyramid", "prompt": PROMPTS["pyramid"]}).status_code == 200
     r = c.post("/api/visuals", json={"kind": "pyramid", "prompt": PROMPTS["pyramid"]})
-    assert r.status_code == 403 and r.json()["detail"]["code"] == "locked"
+    assert r.status_code == 402 and "3 free visuals" in r.json()["detail"]["msg"]
     c.post("/api/auth/logout")
     uid = qa_login(c, plan="member")["user"]["id"]
     from growth.clock import ist_month_key

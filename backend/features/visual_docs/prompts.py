@@ -59,9 +59,10 @@ SYSTEM = (
 )
 
 
-def build(passage: str, before: str, after: str, want: str) -> str:
+def build(passage: str, before: str, after: str, want: str, quick: bool = False) -> str:
     ask = (f"The consultant asked for this kind: {want} ({FAMILIES[want]}). Give 3 ideas of this kind, each with a different "
-           "angle or level of detail." if want else "Give 6 ideas, best first, using at least 4 different families.")
+           "angle or level of detail." if want else
+           "Give 4 ideas, best first, each from a different family. Don't use flow." if quick else "Give 6 ideas, best first, using at least 4 different families.")
     ctx = "".join(f"\n<{tag}>\n{t}\n</{tag}>\n" for tag, t in (("text_before", before), ("text_after", after)) if t)
     around = f"\nFor context only, don't draw it:{ctx}" if ctx else ""
     return f"{ask}\n{around}\n<passage>\n{passage}\n</passage>"

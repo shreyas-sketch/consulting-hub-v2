@@ -210,10 +210,10 @@ def test_export_refuses_anything_that_is_not_a_drawing(seeded_client, item):
 
 def test_plan_and_limit(seeded_client, monkeypatch):
     c = seeded_client
-    login(c)
-    r = c.get("/api/visual-docs")
-    assert r.status_code == 403 and r.json()["detail"]["code"] == "locked"
-    assert c.post("/api/visual-docs/export", json={"kind": "pdf", "scenes": [SCENE]}).status_code == 403
+    login(c)                                                     # a free account: open, 3 visuals for life
+    assert c.get("/api/visual-docs").status_code == 200
+    assert c.get("/api/me/plan").json()["limits"]["visuals"] == {"used": 0, "limit": 3, "once": True}
+    assert c.post("/api/visual-docs/export", json={"kind": "pdf", "scenes": [SCENE]}).status_code == 200
     qa_login(c, plan="member")
     d = _doc(c)
     url = f"/api/visual-docs/{d['id']}/ideas"
@@ -228,3 +228,32 @@ def test_plan_and_limit(seeded_client, monkeypatch):
     r = c.post(url, json={"block_id": "p1", "text": TEXT})
     assert r.status_code == 402 and r.json()["detail"]["code"] == "limit"
     assert c.put(f"/api/visual-docs/{d['id']}", json={"title": "Still saves", "blocks": []}).status_code == 200
+
+
+def test_the_event_start_screen_uses_their_own_answers(client, monkeypatch):
+    monkeypatch.setenv("EVENT_DAY", "1")
+    qa_login(client, plan="free")
+    d = client.get("/api/visual-docs/starters").json()
+    assert d["starters"] == [] and d["program"]["in_program"] is False and d["me"]["title"] == ""
+    client.post("/api/start/snapshot", json={"experiences": ["Pricing"], "enjoy": [0], "industry": "pharma", "years": 18})
+    d = client.get("/api/visual-docs/starters").json()
+    assert [s["key"] for s in d["starters"]] == ["offer", "method", "problem"]
+    offer = d["starters"][0]["text"]
+    assert "Who I help: Owner-led pharma firms" in offer and "None" not in str(d["starters"]) and ".." not in str(d["starters"])
+    assert d["me"]["title"] == "Pricing Consultant for Pharma"
+    client.post("/api/practice/method")                          # their own steps, once written, are used here too
+    assert "Meet the owner" in client.get("/api/visual-docs/starters").json()["starters"][1]["text"]
+    page = _doc(client, offer)
+    r = client.post(f"/api/visual-docs/{page['id']}/ideas", json={"block_id": "p1", "text": offer, "quick": True})
+    assert r.status_code == 200 and r.json()["ideas"]
+
+
+def test_quick_asks_for_fewer_ideas():
+    assert "Give 4 ideas" in prompts.build(TEXT, "", "", "", True) and "Give 6 ideas" in prompts.build(TEXT, "", "", "")
+    assert "Give 3 ideas of this kind" in prompts.build(TEXT, "", "", "steps", True)
+
+
+def test_signature_is_kept_and_cut():
+    v = clean_visual(_visual(sign={"name": "Asha Rao", "title": "x" * 200, "phone": "9"}))
+    assert v["sign"]["name"] == "Asha Rao" and len(v["sign"]["title"]) <= 80 and set(v["sign"]) == {"name", "title"}
+    assert "sign" not in clean_visual(_visual(sign={"name": " "})) and "sign" not in clean_visual(_visual(sign="x"))

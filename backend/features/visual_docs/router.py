@@ -26,6 +26,11 @@ async def listing(user: dict = CurrentUser, svc: VisualDocService = Service):
     return await svc.listing(user)
 
 
+@router.get("/starters")
+async def starters(user: dict = CurrentUser, svc: VisualDocService = Service):
+    return await svc.start(user)
+
+
 @router.post("")
 async def create(body: DocIn, user: dict = CurrentUser, svc: VisualDocService = Service):
     return await svc.create(user, body.title, body.blocks)

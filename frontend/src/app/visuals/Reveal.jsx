@@ -1,7 +1,14 @@
 // A scene that draws itself: the title first, then every shape, icon and word in the order it was drawn. Lines run along
 // their length, the rest rises into place. People who ask their device for less motion see the finished picture.
-import { useLayoutEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import SceneSvg from "./SceneSvg";
+
+const PHONE = "(max-width: 639px)";
+export function usePhone() {
+  const [on, setOn] = useState(() => window.matchMedia(PHONE).matches);
+  useEffect(() => { const m = window.matchMedia(PHONE); const f = () => setOn(m.matches); m.addEventListener("change", f); return () => m.removeEventListener("change", f); }, []);
+  return on;
+}
 
 const EASE = "cubic-bezier(.2,.7,.2,1)";
 

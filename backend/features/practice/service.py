@@ -1,11 +1,9 @@
 """Rules for Practice in Pictures."""
 from __future__ import annotations
 
-import hashlib
 import logging
 from typing import Optional
 
-import appsettings
 import indexes
 import llm
 import plans
@@ -13,6 +11,7 @@ from core.errors import BadRequest
 from growth import events
 
 from ..common import NO_VENDOR, as_dict
+from ..program_button import program_for
 from ..visual_docs.spec import ICONS, SpecError, clean_idea, given_numbers
 from . import pictures
 from .repository import PracticeRepository
@@ -44,21 +43,13 @@ SYSTEM = (
 NEEDS = (("niche", "Choose your niche", "/app/start"), ("readiness", "Get your Readiness Score", "/app/readiness"), ("goal", "Set your income goal", "/app/goal-map"))
 
 
-def _facts(o: dict) -> str:
-    return "\n".join(f"{k}: {o[f]}" for k, f in (("Niche", "niche"), ("Clients", "who"), ("Problem", "problem"), ("Result", "result")) if o.get(f))
-
-
-def _key(uid: str, o: dict) -> str:
-    return f"{uid}:{hashlib.sha256(_facts(o).encode()).hexdigest()[:16]}"
-
-
 class PracticeService:
     def __init__(self, repo: Optional[PracticeRepository] = None):
         self.repo = repo or PracticeRepository()
 
     async def mine(self, user: dict) -> dict:
         db = self.repo.db
-        plan = await plans.require(db, user, FEATURE)
+        await plans.require(db, user, FEATURE)
         uid = str(user["_id"])
         s = await self.repo.saved(uid)
         o, r, g, a = s["option"], s["readiness"], s["goal"], s["answers"]
@@ -68,14 +59,13 @@ class PracticeService:
         if not o:
             return out
         picked = pictures.gaps(r, a.get("have") if a else None)
-        saved = await self.repo.method(_key(uid, o))
+        saved = await self.repo.method(pictures.method_key(uid, o))
         shown = [pictures.who(o, out["name"])] + ([pictures.today(r)] if r else []) + ([pictures.numbers(g)] if g else [])
         shown += [pictures.method(saved["data"] if saved else {**pictures.DEFAULT_METHOD, "centre": "", "before": "", "after": ""}), pictures.bridge(a, g, picked)]
-        paid = (await plans.effective_plan(db, user))["plan"] in ("l1", "l2") or plan in ("l1", "l2")
         await events.track(db, "practice_opened", user_id=uid, props={"pictures": len(shown)})
         return {**out, "pictures": shown, "method_ready": bool(saved),
                 "gaps": [{k: x[k] for k in ("key", "label", "icon", "part", "gives")} for x in picked],
-                "program": {"in_program": True} if paid else {"in_program": False, **(await appsettings.get(db))["program_button"]}}
+                "program": await program_for(db, user)}
 
     async def method(self, user: dict) -> dict:
         """ "How I work" for the niche they have now. Always answers: the standard steps when the AI is busy."""
@@ -85,7 +75,7 @@ class PracticeService:
         o = (await self.repo.saved(uid))["option"]
         if not o:
             raise BadRequest("Choose your niche first.", code="need_niche")
-        key = _key(uid, o)
+        key = pictures.method_key(uid, o)
         saved = await self.repo.method(key)
         if saved:
             return pictures.method(saved["data"])
@@ -93,9 +83,9 @@ class PracticeService:
         if await self.repo.methods(uid) >= METHODS_MAX:
             return pictures.method(standard)
         try:
-            raw = as_dict(await llm.complete_json(task="practice_method", system=SYSTEM, prompt=f"<niche>\n{_facts(o)}\n</niche>", fake=lambda: _fake(o),
+            raw = as_dict(await llm.complete_json(task="practice_method", system=SYSTEM, prompt=f"<niche>\n{pictures.facts(o)}\n</niche>", fake=lambda: _fake(o),
                                                   model="fast", max_tokens=1200, queue_wait=QUEUE_WAIT, timeout=TIMEOUT))
-            data = clean_idea({**raw, "family": "steps", "note": "", "centre": "", "before": "", "after": ""}, given_numbers(_facts(o)))["data"]
+            data = clean_idea({**raw, "family": "steps", "note": "", "centre": "", "before": "", "after": ""}, given_numbers(pictures.facts(o)))["data"]
         except (llm.LLMError, SpecError) as e:
             log.info("practice method: the standard steps instead: %s", e)
             return pictures.method(standard)

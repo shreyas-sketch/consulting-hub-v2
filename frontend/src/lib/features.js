@@ -14,12 +14,12 @@ export const FEATURES = {
   li_posts: { name: "LinkedIn Posts", what: "A week of value posts for your niche, Monday to Sunday, each with its image, caption, hashtags and the time to post.", plan: "free", to: "/app/linkedin-posts" },
   plan_of_action: { name: "Plan of Action", what: "Everything you've done on the Desk in one plan, with what comes next and in what order. As a PDF too.", plan: "free", to: "/app/plan-of-action" },
   practice: { name: "Practice in Pictures", what: "The practice you built, drawn for you from your own answers.", plan: "free", to: "/app/practice" },
+  visuals: { name: "Visual Builder", what: "Paste your text and turn it into pictures for your slides and posts.", plan: "free", to: "/app/visuals" },
   file: { name: "My Consulting File", what: "Everything you've made, on one page you can print or save as PDF.", plan: "free", to: "/app/file" },
   my_website: { name: "Website", what: "A live 4-page website for your practice, written from your niche and designed for your industry.", plan: "free", to: "/app/website" },
   // ₹1,999 plan
   linkedin_improve: { name: "LinkedIn rewrites", what: "New headline options, an About section and post ideas written around your niche.", plan: "member", to: "/app/linkedin" },
   presentation: { name: "Presentation Builder", what: "Turn a framework proposal from Cases into a visual, client-ready deck.", plan: "member", to: "/app/decks" },
-  visuals: { name: "Visual Builder", what: "Paste your text and turn it into pictures for your slides and posts.", plan: "member", to: "/app/visuals" },
   listen: { name: "Listen mode", what: "Hear the weekly case and your briefs as audio on the go.", plan: "member", to: "/app/listen" },
   doc_reader: { name: "Doc Reader", what: "Upload reports and documents, then ask questions about them.", plan: "member", to: "/app/docs" },
   progress: { name: "Progress Report", what: "A monthly report on how far you've come and what to work on next.", plan: "member", to: "/app/progress" },

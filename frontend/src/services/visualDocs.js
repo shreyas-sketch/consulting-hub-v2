@@ -13,6 +13,7 @@ export const visualDocsApi = {
     return { ...data, items: data.items.map((x) => ({ ...x, cover: x.cover && fromWire(x.cover) })) };
   },
   get: async (id) => docIn((await api.get(`/visual-docs/${id}`)).data),
+  starters: async () => (await api.get("/visual-docs/starters")).data,
   create: async (title, blocks) => (await api.post("/visual-docs", { title, blocks })).data,
   importFile: async (file) => { const f = new FormData(); f.append("file", file); return (await api.post("/visual-docs/import", f)).data; },
   save: async (id, title, blocks) => (await api.put(`/visual-docs/${id}`, { title, blocks: blocksOut(blocks) })).data,
@@ -21,6 +22,8 @@ export const visualDocsApi = {
   saveBrand: async (body) => (await api.put("/visual-docs/brand", body)).data,
 };
 
+// Fresh on opening: the niche may have changed on another screen.
+export const useVisualStart = () => useQuery({ queryKey: qk.visualDocs.start, queryFn: visualDocsApi.starters, refetchOnMount: "always", refetchOnWindowFocus: false });
 export const useVisualDocs = () => useQuery({ queryKey: qk.visualDocs.all, queryFn: visualDocsApi.list });
 // The page being edited lives in the editor, so it is read once and never refreshed underneath the member.
 export const useVisualDoc = (id) => useQuery({ queryKey: qk.visualDocs.detail(id), queryFn: () => visualDocsApi.get(id), staleTime: Infinity, gcTime: 0, refetchOnWindowFocus: false, refetchOnReconnect: false,
