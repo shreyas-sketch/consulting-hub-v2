@@ -97,7 +97,8 @@ async def build_stats(d, user: dict, now=None) -> dict:
                 "change": _diff(li_now["score"], li_before["score"] if li_before else None)} if li_now else None
 
     made = {"decks": await d.decks.count_documents({"user_id": uid, "created_at": win, "status": {"$ne": "failed"}}),
-            "visuals": await d.visuals.count_documents({"user_id": uid, "at": win, "copied_from": {"$exists": False}}),
+            "visuals": await d.visuals.count_documents({"user_id": uid, "at": win, "copied_from": {"$exists": False}})
+            + await d.visual_sets.count_documents({"user_id": uid, "at": win}),
             "audio": await d.audio_tracks.count_documents({"user_id": uid, "at": win})}
 
     counts: dict[str, int] = {}

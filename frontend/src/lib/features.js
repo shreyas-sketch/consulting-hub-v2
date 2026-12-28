@@ -18,7 +18,7 @@ export const FEATURES = {
   // ₹1,999 plan
   linkedin_improve: { name: "LinkedIn rewrites", what: "New headline options, an About section and post ideas written around your niche.", plan: "member", to: "/app/linkedin" },
   presentation: { name: "Presentation Builder", what: "Turn a framework proposal from Cases into a visual, client-ready deck.", plan: "member", to: "/app/decks" },
-  visuals: { name: "Visual Builder", what: "Frameworks, charts and mind maps for your slides and posts.", plan: "member", to: "/app/visuals" },
+  visuals: { name: "Visual Builder", what: "Paste your text and turn it into pictures for your slides and posts.", plan: "member", to: "/app/visuals" },
   listen: { name: "Listen mode", what: "Hear the weekly case and your briefs as audio on the go.", plan: "member", to: "/app/listen" },
   doc_reader: { name: "Doc Reader", what: "Upload reports and documents, then ask questions about them.", plan: "member", to: "/app/docs" },
   progress: { name: "Progress Report", what: "A monthly report on how far you've come and what to work on next.", plan: "member", to: "/app/progress" },
@@ -60,7 +60,7 @@ export const WEBINAR_TOOLS = ["readiness", "start", "case", "brief", "linkedin",
 
 // Menu groups (AppShell). Keys must exist in FEATURES.
 export const MENU_GROUPS = [
-  { plan: "member", label: "₹1,999 plan", title: "Build your presence", keys: ["visuals", "listen", "doc_reader", "progress"] },   // Presentation Builder is in the main menu
+  { plan: "member", label: "₹1,999 plan", title: "Build your presence", keys: ["listen", "doc_reader", "progress"] },   // Presentation Builder and Visual Builder are in the main menu
   { plan: "l1", label: "L1", title: "Program and coaching", keys: ["program", "calls", "recordings", "recaps", "action_tools", "akshat_ai", "offer_card", "story_bank", "insight_pack", "portfolio", "pitch", "research"] },
   { plan: "l2", label: "L2 Mentorship", title: "Win clients", keys: ["mentorship_tools", "network_finder", "outreach", "radar", "call_prep", "proposal", "client_diagnostic", "social_builder", "bootcamps"] },
 ];
