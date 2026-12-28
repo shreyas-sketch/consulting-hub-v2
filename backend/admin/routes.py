@@ -272,7 +272,7 @@ REPORT_TOOLS: list[tuple[str, tuple[str, ...]]] = [
     ("Cases", ("case_answered",)), ("Work along with Akshat", ("framework_saved", "framework_proposal")),
     ("Meeting Brief", ("brief_made", "brief_news_retried")), ("LinkedIn Score", ("linkedin_checked",)),
     ("LinkedIn Review", ("linkedin_reviewed", "linkedin_plan_made")), ("LinkedIn Posts", ("li_week_made",)),
-    ("Plan of Action", ("plan_of_action_made",)), ("My Consulting File", ("file_viewed",)),
+    ("Plan of Action", ("plan_of_action_made",)), ("Practice in Pictures", ("practice_opened",)), ("My Consulting File", ("file_viewed",)),
     ("Presentation Builder", ("deck_made", "deck_edited")), ("Visual Builder", ("visual_made",)),
     ("Website Builder", ("site_built", "site_ai_edit", "site_published")), ("Listen mode", ("audio_made",)),
     ("Doc Reader", ("doc_uploaded", "doc_asked", "doc_summary")), ("Progress Report", ("progress_made",)),

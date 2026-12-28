@@ -1,4 +1,5 @@
 // Fonts and text fitting. Widths are measured with the real font, so words never run out of their shape or into a label.
+import { useEffect, useState } from "react";
 import kalamB from "./fonts/Kalam-Bold.woff2";
 import kalamR from "./fonts/Kalam-Regular.woff2";
 import manropeB from "./fonts/Manrope-Bold.woff2";
@@ -22,6 +23,13 @@ export function loadFonts() {
     }))).then(() => { cache.clear(); }).catch(() => { loading = null; });       // offline: the fallback fonts still draw
   }
   return loading;
+}
+
+// Layouts measure words with the real fonts, so a page draws nothing before they are in.
+export function useFonts() {
+  const [ready, setReady] = useState(false);
+  useEffect(() => { let on = true; loadFonts().finally(() => on && setReady(true)); return () => { on = false; }; }, []);
+  return ready;
 }
 
 const cache = new Map();

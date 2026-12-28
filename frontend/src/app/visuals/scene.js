@@ -1,10 +1,12 @@
-// A visual → a scene. visual = {shape, family, layout, style, data, mode?, look?, font?, bg?, colors?, el?, extras?, size?}
+// A visual → a scene. visual = {shape, family, layout, style, data, mode?, look?, font?, bg?, colors?, el?, extras?, size?, phone?}
+//   phone   draw the portrait version for a phone screen, where the layout has one
 //   colors  {item number: hex}         the member's own colour for an item
 //   el      {element: {dx, dy, k, fill, hide}}   moved, resized, recoloured or hidden words and icons
 //   extras  [{id, type: icon|text|rect|circle|arrow, x, y, w, h, name?, text?, color}]   added by the member
 import { boxOf, Draw } from "./draw";
 import { ITEM_LAYOUTS } from "./layouts-items";
 import { MORE_LAYOUTS } from "./layouts-more";
+import { PHONE_LAYOUTS } from "./layouts-phone";
 import { ellipse, rect, shift, sketch } from "./path";
 import { resolveStyle } from "./styles";
 
@@ -51,19 +53,21 @@ export function buildScene(v, brand) {
   const st = resolveStyle(v, brand);
   const d = new Draw(st, v.data, v.colors || {});
   const lay = layoutsFor(v).find((l) => l.key === v.layout) || layoutsFor(v)[0];
-  if (lay) lay.fn(d);
+  const phone = v.phone && PHONE_LAYOUTS[lay?.key];
+  if (lay) (phone || lay.fn)(d);
   const base = d.bounds();
   const cx = (base[0] + base[2]) / 2;
-  const w = Math.max(460, base[2] - base[0]);
-  let top = base[1] - 34;
-  if (v.data.note) top -= d.text("note", cx, top, { w: Math.min(640, w), size: 14.5, valign: "bottom", fill: st.muted }) + 8;
-  d.text("title", cx, top, { w: Math.max(480, Math.min(w, 760)), size: 27, weight: 700, valign: "bottom" });
+  const w = Math.max(phone ? 340 : 460, base[2] - base[0]);
+  let top = base[1] - (phone ? 24 : 34);
+  if (v.data.note) top -= d.text("note", cx, top, { w: Math.min(640, w), size: phone ? 15 : 14.5, valign: "bottom", fill: st.muted }) + 8;
+  d.text("title", cx, top, { w: phone ? w : Math.max(480, Math.min(w, 760)), size: phone ? 25 : 27, weight: 700, valign: "bottom" });
   (v.extras || []).forEach((x) => addExtra(d, x));
 
   let items = d.items.filter((it) => !(v.el?.[it.el]?.hide)).map((it) => adjust(it, v.el?.[it.el]));
   const [x0, y0, x1, y1] = d.bounds(items);
-  let [W, H] = [Math.max(560, x1 - x0) + PAD * 2, y1 - y0 + PAD * 2];
-  const r = SIZES[v.size]?.r;
+  const pad = phone ? 22 : PAD;
+  let [W, H] = [Math.max(phone ? 0 : 560, x1 - x0) + pad * 2, y1 - y0 + pad * 2];
+  const r = phone ? null : SIZES[v.size]?.r;
   if (r) { if (W / H < r) W = H * r; else H = W / r; }
   const [ox, oy] = [(W - (x1 - x0)) / 2 - x0, (H - (y1 - y0)) / 2 - y0];
   if (st.sketch) {

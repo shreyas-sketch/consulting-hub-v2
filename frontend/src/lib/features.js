@@ -13,6 +13,7 @@ export const FEATURES = {
   linkedin: { name: "LinkedIn Profile Review", what: "Upload screenshots of your profile: see it through your ideal client's eyes and get the rewrites.", plan: "free", to: "/app/linkedin" },
   li_posts: { name: "LinkedIn Posts", what: "A week of value posts for your niche, Monday to Sunday, each with its image, caption, hashtags and the time to post.", plan: "free", to: "/app/linkedin-posts" },
   plan_of_action: { name: "Plan of Action", what: "Everything you've done on the Desk in one plan, with what comes next and in what order. As a PDF too.", plan: "free", to: "/app/plan-of-action" },
+  practice: { name: "Practice in Pictures", what: "The practice you built, drawn for you from your own answers.", plan: "free", to: "/app/practice" },
   file: { name: "My Consulting File", what: "Everything you've made, on one page you can print or save as PDF.", plan: "free", to: "/app/file" },
   my_website: { name: "Website", what: "A live 4-page website for your practice, written from your niche and designed for your industry.", plan: "free", to: "/app/website" },
   // ₹1,999 plan

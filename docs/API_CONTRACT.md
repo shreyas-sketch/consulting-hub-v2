@@ -438,6 +438,11 @@ Public pages outside `/api`: `/s/{slug}` and `/s/{slug}/{page}` (member websites
 - `PUT /api/stories/{story_id}`
 - `GET /api/stories`
 
+## practice
+
+- `GET /api/practice`
+- `POST /api/practice/method`
+
 ## support
 
 - `POST /api/support/tickets/{ticket_id}/close`

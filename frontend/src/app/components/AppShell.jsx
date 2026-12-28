@@ -9,7 +9,7 @@ import { Suspense, useEffect, useRef, useState } from "react";
 import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import {
-  Bell, BriefcaseBusiness, FileText, Gauge, Grid2x2, Home, IdCard, Lock, LogOut, Menu, Shield, Target, X,
+  Bell, BriefcaseBusiness, FileText, Gauge, Grid2x2, Home, IdCard, Images, Lock, LogOut, Menu, Shield, Target, X,
   ClipboardList, LifeBuoy, ChevronRight, Sparkles, Presentation, Shapes, Globe, Headphones, FileSearch, TrendingUp,
   CalendarCheck, Video, Library, ScrollText, Wrench, MessagesSquare, BadgeIndianRupee, Mic, Newspaper, FolderKanban,
   Megaphone, BookOpen, GraduationCap, Users, Send, Radar, PhoneCall, FileSignature, Stethoscope, Share2, Flag, PenLine, ListChecks,
@@ -37,6 +37,7 @@ export const NAV_MAIN = [
   { to: "/app/linkedin-posts", key: "li_posts", label: "LinkedIn Posts", sub: "A week of posts, with images", icon: PenLine, feature: "li_posts" },
   { to: "/app/brief", key: "brief", label: "Meeting Brief", sub: "Prepare for any company", icon: BriefcaseBusiness, feature: "brief" },
   { to: "/app/plan-of-action", key: "plan_of_action", label: "Plan of Action", sub: "What you have, what comes next", icon: ListChecks, feature: "plan_of_action" },
+  { to: "/app/practice", key: "practice", label: "Practice in Pictures", sub: "What you built, drawn for you", icon: Images, feature: "practice" },
   { to: "/app/file", key: "file", label: "My Consulting File", sub: "Everything you've made", icon: FileText, feature: "file" },
 ];
 const NAV_ACCOUNT = [

@@ -7,7 +7,7 @@ from conftest import qa_login
 import plans
 from core import flags
 
-EVENT = {"readiness", "start", "frameworks", "linkedin", "li_posts", "brief", "plan_of_action", "presentation", "my_website"}
+EVENT = {"readiness", "start", "frameworks", "linkedin", "li_posts", "brief", "plan_of_action", "practice", "presentation", "my_website"}
 
 
 @pytest.fixture

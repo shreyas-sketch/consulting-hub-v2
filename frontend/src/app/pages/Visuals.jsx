@@ -1,7 +1,7 @@
 // /app/visuals — Visual Builder: paste text (or upload a file) to start a page; the list of pages.
 // /app/visuals/:id — the page: turn any passage into a visual, change it, download it. A visual made before pages
 // existed opens in its own viewer.
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { FileUp } from "lucide-react";
@@ -16,18 +16,11 @@ import OldVisual from "../components/visuals/OldVisual";
 import { uid } from "../visuals/edit";
 import DocEditor from "../visuals/editor/DocEditor";
 import { Thumb } from "../visuals/editor/bits";
-import { loadFonts } from "../visuals/text";
+import { useFonts } from "../visuals/text";
 
 const HEADER = <PageHeader kicker="Visual Builder" ai title="Turn your words" accent="into pictures."
   sub="Paste your text and pick a paragraph. You get a choice of pictures to use in your slides, reports and posts." />;
 const EXAMPLE = "Owner-led businesses often stall at ₹50 crore for four reasons. Every decision waits for the owner. Data sits in notebooks, so problems show up late. Cash is stuck in stock and 90-day credit. And there is no second line of managers to take over.";
-
-// Layouts measure words with the real fonts, so nothing is drawn before they are in.
-function useFonts() {
-  const [ready, setReady] = useState(false);
-  useEffect(() => { let on = true; loadFonts().finally(() => on && setReady(true)); return () => { on = false; }; }, []);
-  return ready;
-}
 
 function Page({ id }) {
   const q = useVisualDoc(id);

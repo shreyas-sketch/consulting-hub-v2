@@ -102,7 +102,12 @@ export default function PlansView({ inShell = false }) {
         <Card inset><p className="text-[15px]">Your <b>{plan.scheduled.label || PLAN_LABEL[plan.scheduled.plan]}</b> starts on <b className="text-bz-gold">{hdate(plan.scheduled.starts_at)}</b>.</p></Card>
       )}
       <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-        {plans.map((p) => <PlanCard key={p.id} p={p} current={current} highlight={want ? want === p.id : p.id === "l1"} onBuy={current === "l2" ? null : onBuy} busy={busy} />)}
+        {plans.map((p) => (
+          // On a phone the plan someone came for is the first one they see.
+          <div key={p.id} className={`grid ${want === p.id ? "order-first md:order-none" : ""}`}>
+            <PlanCard p={p} current={current} highlight={want ? want === p.id : p.id === "l1"} onBuy={current === "l2" ? null : onBuy} busy={busy} />
+          </div>
+        ))}
       </div>
       {error && <p className="text-sm text-bz-miss" role="alert">{error}</p>}
       <Note>Plans renew automatically through Razorpay. Cancel any time from Account; your plan runs to the end of the period you paid for. Prices are before 18% GST.</Note>

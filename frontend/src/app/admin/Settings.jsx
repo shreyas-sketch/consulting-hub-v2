@@ -8,7 +8,8 @@ import { AdminLoadable, useAdmin } from "./shared";
 function Editor({ s, cases }) {
   const qc = useQueryClient();
   const g = s.group_session || {};
-  const [f, setF] = useState({ live_case_id: s.live_case_id, title: g.title || "", when: g.when || "", link: g.link || "", support: s.support_whatsapp || "" });
+  const b = s.program_button || {};
+  const [f, setF] = useState({ live_case_id: s.live_case_id, title: g.title || "", when: g.when || "", link: g.link || "", support: s.support_whatsapp || "", btnTitle: b.title || "", btnLabel: b.label || "", btnLink: b.link || "" });
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [ok, setOk] = useState("");
@@ -16,11 +17,13 @@ function Editor({ s, cases }) {
     e.preventDefault();
     setErr(""); setOk("");
     if (f.link && !/^https?:\/\//.test(f.link.trim())) { setErr("The session link must start with https://"); return; }
+    if (f.btnLink && !/^https:\/\//.test(f.btnLink.trim())) { setErr("The program link must start with https://"); return; }
     setBusy(true);
     try {
       const { data } = await api.post("/admin/settings", {
         live_case_id: f.live_case_id, support_whatsapp: f.support.trim(),
         group_session: { title: f.title.trim(), when: f.when.trim(), link: f.link.trim() },
+        program_button: { title: f.btnTitle.trim(), label: f.btnLabel.trim(), link: f.btnLink.trim() },
       });
       if (data) qc.setQueryData(["admin", "settings", null], data);
       qc.invalidateQueries({ queryKey: ["admin", "cases"] });
@@ -37,6 +40,15 @@ function Editor({ s, cases }) {
             {cases.map((c) => <option key={c.id} value={c.id}>{c.title} · {c.company} ({c.answers} answers)</option>)}
           </Select>
         </Field>
+      </Card>
+      <Card className="space-y-3">
+        <Label>Program button</Label>
+        <p className="text-[13px] text-bz-muted -mt-1">Shown at the end of Practice in Pictures. Leave the link empty to open the L1 plan in the app.</p>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Field label="Heading"><Input value={f.btnTitle} onChange={(e) => setF({ ...f, btnTitle: e.target.value })} maxLength={80} /></Field>
+          <Field label="Words on the button"><Input value={f.btnLabel} onChange={(e) => setF({ ...f, btnLabel: e.target.value })} maxLength={40} data-testid="settings-btn-label" /></Field>
+        </div>
+        <Field label="Link"><Input value={f.btnLink} onChange={(e) => setF({ ...f, btnLink: e.target.value })} placeholder="https://" maxLength={300} data-testid="settings-btn-link" /></Field>
       </Card>
       <Card className="space-y-3">
         <Label>Group session with Akshat</Label>
