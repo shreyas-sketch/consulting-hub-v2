@@ -457,6 +457,35 @@ function donut(d) {
   d.text("unit", 0, 20, { value: unit || "Total", w: 130, size: 14, valign: "middle", fill: d.st.muted });
 }
 
+// One series on a web: every label a spoke, the scale 0 to 10 when the values fit it.
+function radar(d) {
+  const { labels, series: [s] } = d.data;
+  const n = labels.length;
+  const top = Math.max(...s.values);
+  const max = top <= 10 ? 10 : top;
+  const R = 168;
+  const at = (i, r) => polar(0, 0, r, -90 + (i * 360) / n);
+  const { ink, muted, bg, dark } = d.st;
+  const faint = mix(muted, bg, dark ? 0.6 : 0.7);
+  [0.25, 0.5, 0.75, 1].forEach((k) => d.path(poly(labels.map((_, i) => at(i, R * k))), { stroke: faint, sw: k === 1 ? 1.8 : 1 }));
+  labels.forEach((_, i) => d.line([[0, 0], at(i, R)], { stroke: faint, sw: 1 }));
+  const c = d.base(0);
+  const web = poly(s.values.map((v, i) => at(i, Math.max(6, (v / max) * R))));
+  d.path(web, { fill: c, op: 0.24, el: "c0" });
+  d.path(web, { stroke: c, sw: 3.5, el: "c0" });
+  labels.forEach((_, i) => {
+    const [x, y] = at(i, Math.max(6, (s.values[i] / max) * R));
+    d.circle(x, y, 7, { fill: d.base(i), stroke: bg, sw: 2.5, el: `c${i}` });
+    const [lx, ly] = at(i, R + 24);
+    const mid = Math.abs(lx) < 20;
+    const o = { w: 170, anchor: mid ? "middle" : lx > 0 ? "start" : "end" };
+    const h = d.measure(labels[i], o.w, 16, 700).h;
+    const y0 = mid ? (ly < 0 ? ly - h - 24 : ly - 6) : ly - (h + 24) / 2;
+    d.text(`labels.${i}`, lx, y0, { ...o, size: 16, weight: 700, fill: ink });
+    d.text(`v0.${i}`, lx, y0 + h, { ...o, value: fmt(s.values[i]), size: 19, weight: 700, fill: d.text4(i) });
+  });
+}
+
 const D = (shape, key, name, fn, families, need) => ({ shape, key, name, fn, families, need, min: 0, max: 99 });
 const two = (x) => x.sides.length === 2;
 export const MORE_LAYOUTS = [
@@ -467,5 +496,6 @@ export const MORE_LAYOUTS = [
   D("flow", "flowchart", "Flowchart", flowchart, ["flow"]),
   D("chart", "column", "Columns", column, ["chart"]), D("chart", "bars", "Bars", bars, ["chart"]), D("chart", "line", "Line", lines(false), ["chart"], (x) => x.labels.length > 2),
   D("chart", "area", "Area", lines(true), ["chart"], (x) => x.labels.length > 2 && x.series.flatMap((s) => s.values).every((v) => v >= 0)),
+  D("chart", "radar", "Web", radar, ["chart"], (x) => x.series.length === 1 && x.labels.length > 2 && x.labels.length <= 10 && x.series[0].values.every((v) => v >= 0) && x.series[0].values.some((v) => v > 0)),
   D("chart", "donut", "Donut", donut, ["chart"], (x) => x.series.length === 1 && x.labels.length <= 8 && x.series[0].values.every((v) => v >= 0) && x.series[0].values.some((v) => v > 0)),
 ];

@@ -52,6 +52,7 @@ Free counts are once for life. Paid counts are per month and reset on the 1st (I
 - **Meeting Brief:** type a company and get its recent news with real links, likely problems, questions to ask and an opening line.
 - **LinkedIn Score:** score your profile out of 100.
 - **My Consulting File:** everything you've made, on one page.
+- **Practice in Pictures:** the practice you're building in up to five pictures, drawn from your own answers: who you help, where you stand, your numbers, how you work, and the bridge from today to your goal. It ends with the parts of the program that work on your gaps. The team sets that button in Admin › Settings.
 
 ### ₹1,999 plan adds
 

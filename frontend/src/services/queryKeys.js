@@ -15,6 +15,7 @@ export const qk = {
     all: ["frameworks"],
     detail: (key) => ["framework", key],
   },
+  practice: ["practice"],
   visualDocs: {
     all: ["visual-docs"],
     detail: (id) => ["visual-doc", id],

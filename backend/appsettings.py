@@ -1,11 +1,13 @@
 """Admin-editable app settings (one Mongo document, cached briefly).
 
     settings {_id: "app", live_case_id, group_session: {title, when, link}, support_whatsapp, program_offer,
+              program_button: {title, label, link},
               direction_report: {event_date, event_start, event_end, lunch, where, client_size, fees}}
 
 `live_case_id` is the case shown on the webinar ("One live case"). Change it in Admin before each webinar.
 `program_offer` is what Akshat's program gives, in plain words. Coaches' X-Ray reports use it for "what you'll miss"
 (Admin › Coaches), so the AI never has to guess what the program includes.
+`program_button` is the button at the end of Practice in Pictures. Without a link it opens the L1 plan in the app.
 `direction_report` is what every Consulting Direction Report fills in from the batch (Admin › Coaches): the event day
 and times, the client size line, and the indicative fee ranges for each experience band (rupees). The report never
 lets the AI write a fee: these ranges are the only source.
@@ -22,6 +24,7 @@ DEFAULTS: dict = {
     "live_case_id": "retail-chain-margins",
     "group_session": {"title": "Group session with Akshat", "when": "", "link": ""},
     "support_whatsapp": "",
+    "program_button": {"title": "Build this with Akshat", "label": "See the program", "link": ""},
     "program_offer": (
         "L1, ₹5,000 + GST a month: the 4-3-2-1 action program (month 1, day by day, with a coach), group calls with "
         "Akshat with recordings and workbooks, session recap packs, the 18 Action Hub tools, Akshat AI, Offer Card, "
@@ -87,6 +90,12 @@ async def update(db, patch: dict) -> dict:
             raise _bad("group_session.link", "The session link must start with https://")
         clean["group_session"] = {"title": _text(g.get("title"), 120) or DEFAULTS["group_session"]["title"],
                                   "when": _text(g.get("when"), 60), "link": link}
+    if isinstance(patch.get("program_button"), dict):
+        b, base = patch["program_button"], DEFAULTS["program_button"]
+        link = _text(b.get("link"), 300)
+        if link and not link.startswith("https://"):
+            raise _bad("program_button.link", "The program link must start with https://")
+        clean["program_button"] = {"title": _text(b.get("title"), 80) or base["title"], "label": _text(b.get("label"), 40) or base["label"], "link": link}
     if "support_whatsapp" in patch:
         clean["support_whatsapp"] = _text(patch["support_whatsapp"], 20)
     if "program_offer" in patch:

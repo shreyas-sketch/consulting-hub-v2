@@ -64,6 +64,7 @@ FEATURES: dict[str, dict] = {
     "file": {"min": "free", "name": "My Consulting File"},
     "li_posts": {"min": "free", "name": "LinkedIn Posts"},
     "plan_of_action": {"min": "free", "name": "Plan of Action"},
+    "practice": {"min": "free", "name": "Practice in Pictures"},
     # ₹1,999 plan
     "linkedin_improve": {"min": "member", "name": "LinkedIn rewrites"},
     "presentation": {"min": "member", "name": "Presentation Builder"},
@@ -123,7 +124,7 @@ def team_rule(user, feature: str) -> Optional[bool]:
 # so no upgrade is offered. The Presentation Builder and the Website tab are open to every account too, as if the team
 # had opened them for each person (so a deck counts against the ₹1,999 plan's allowance, even on a free account).
 EVENT_FEATURES = frozenset({"readiness", "start", "frameworks", "linkedin", "li_posts", "brief", "plan_of_action",
-                            "presentation", "my_website"})
+                            "practice", "presentation", "my_website"})
 
 
 def event_day() -> bool:

@@ -71,6 +71,14 @@ export default function Home() {
                 <Stat label="LinkedIn" value={f.linkedin ? `${f.linkedin.score}/100` : "—"} sub={f.linkedin ? (f.linkedin.kind === "review" ? "Client fit" : "Latest score") : "Not checked yet"} />
               </div>
 
+              {niche && plan?.features?.practice && (
+                <Card className="border-bz-gold" data-testid="home-practice">
+                  <Label>Practice in Pictures</Label>
+                  <p className="font-display text-[22px] leading-tight">See the practice you're building, drawn from your own answers.</p>
+                  <LinkButton to="/app/practice" className="mt-4 w-full sm:w-auto">Show me</LinkButton>
+                </Card>
+              )}
+
               {niche && (
                 <Card>
                   <Label>Your niche</Label>
