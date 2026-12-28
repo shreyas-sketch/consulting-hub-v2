@@ -455,6 +455,18 @@ Public pages outside `/api`: `/s/{slug}` and `/s/{slug}/{page}` (member websites
 - `GET /api/visuals`
 - `POST /api/visuals`
 
+## visual-docs
+
+- `DELETE /api/visual-docs/{doc_id}`
+- `GET /api/visual-docs/{doc_id}`
+- `PUT /api/visual-docs/{doc_id}`
+- `GET /api/visual-docs`
+- `POST /api/visual-docs`
+- `POST /api/visual-docs/export`
+- `POST /api/visual-docs/import`
+- `POST /api/visual-docs/{doc_id}/ideas`
+- `PUT /api/visual-docs/brand`
+
 ## website
 
 - `POST /api/website/build`

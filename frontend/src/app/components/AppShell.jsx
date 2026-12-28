@@ -31,6 +31,7 @@ export const NAV_MAIN = [
   { to: "/app/cases", key: "cases", label: "Cases", sub: "Work along with Akshat, then a proposal", icon: ClipboardList, feature: "frameworks" },
   { to: "/app/linkedin", key: "linkedin", label: "LinkedIn Review", sub: "Your profile through a client's eyes", icon: IdCard, feature: "linkedin" },
   { to: "/app/decks", key: "presentation", label: "Presentation Builder", sub: "A client deck from a framework", icon: Presentation, feature: "presentation" },
+  { to: "/app/visuals", key: "visuals", label: "Visual Builder", sub: "Your words as pictures", icon: Shapes, feature: "visuals" },
   { to: "/app/website", key: "website", label: "Website Builder", sub: "Your live website", icon: Globe, feature: "my_website" },
   { to: "/app/goal-map", key: "goal", label: "Goal Map", sub: "Your income goal in clients and fees", icon: Flag, feature: "start" },
   { to: "/app/linkedin-posts", key: "li_posts", label: "LinkedIn Posts", sub: "A week of posts, with images", icon: PenLine, feature: "li_posts" },

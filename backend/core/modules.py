@@ -30,7 +30,7 @@ WEBINAR = ("features.questionnaire", "features.readiness", "features.start", "fe
            "features.file", "features.hosted_sites")
 
 # ₹1,999 plan
-MEMBER = ("features.weekly", "features.decks", "features.visuals", "features.listen", "features.progress",
+MEMBER = ("features.weekly", "features.decks", "features.visuals", "features.visual_docs", "features.listen", "features.progress",
           "features.docs", "features.website", "features.support")
 
 # L1
